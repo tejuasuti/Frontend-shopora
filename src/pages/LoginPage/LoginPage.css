@@ -1,0 +1,207 @@
+/* ───────────────────────────────────────────────
+   LoginPage – Split Layout
+   ─────────────────────────────────────────────── */
+
+.login-page {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: 100vh;
+  background-color: var(--bg);
+}
+
+/* ── Hero (left) ── */
+.login-page__hero {
+  position: relative;
+  overflow: hidden;
+}
+
+/* ── Form Section (right) ── */
+.login-page__form-section {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 24px;
+}
+
+/* ── Login Card ── */
+.login-card {
+  width: 100%;
+  max-width: 420px;
+  background: var(--white);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  padding: 44px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* Brand */
+.login-card__brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.login-card__logo {
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--secondary);
+  color: var(--primary);
+  border-radius: var(--radius-sm);
+}
+
+.login-card__brand-name {
+  font-size: 1.1rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: var(--primary);
+}
+
+/* Header */
+.login-card__header {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.login-card__title {
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: -0.02em;
+}
+
+.login-card__subtitle {
+  font-size: 0.875rem;
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+/* Form error banner */
+.login-card__form-error {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: var(--radius-sm);
+  padding: 10px 14px;
+  font-size: 0.8125rem;
+  color: var(--error);
+  font-weight: 500;
+}
+
+/* Form */
+.login-card__form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* Options row */
+.login-card__options {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.login-card__forgot {
+  background: none;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--primary);
+  transition: color var(--transition);
+}
+
+.login-card__forgot:hover {
+  color: var(--primary-hover);
+  text-decoration: underline;
+}
+
+/* Social section */
+.login-card__social {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Register */
+.login-card__register {
+  text-align: center;
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+}
+
+.login-card__register-link {
+  background: none;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--primary);
+  transition: color var(--transition);
+}
+
+.login-card__register-link:hover {
+  color: var(--primary-hover);
+  text-decoration: underline;
+}
+
+/* ───────────────────────────────────────────────
+   Responsive Breakpoints
+   ─────────────────────────────────────────────── */
+
+/* Tablets and small laptops */
+@media (max-width: 1024px) {
+  .login-page {
+    grid-template-columns: 0.9fr 1.1fr;
+  }
+
+  .login-card {
+    padding: 36px 32px;
+  }
+}
+
+/* Tablet portrait / large phones */
+@media (max-width: 768px) {
+  .login-page {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+  }
+
+  .login-page__hero {
+    min-height: 340px;
+  }
+
+  .login-page__form-section {
+    padding: 32px 20px 48px;
+  }
+
+  .login-card {
+    max-width: 100%;
+    padding: 32px 24px;
+    box-shadow: var(--shadow-sm);
+  }
+}
+
+/* Phones */
+@media (max-width: 480px) {
+  .login-page__hero {
+    min-height: 280px;
+  }
+
+  .login-card {
+    padding: 24px 18px;
+    border-radius: var(--radius-md);
+    gap: 20px;
+  }
+
+  .login-card__title {
+    font-size: 1.35rem;
+  }
+
+  .login-card__options {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+}
