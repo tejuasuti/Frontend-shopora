@@ -93,34 +93,29 @@ export function ForgotPasswordPage() {
     setLoading(true);
 
     try {
-      const res = await fetch("/api/auth/forgot-password", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: trimmed })
+      const normalizedEmail = trimmed.toLowerCase();
+      const { data } = await axios.post("/api/auth/forgot-password", {
+        email: normalizedEmail
       });
-      const data = await res.json();
 
-      if (!res.ok) {
-        setError(data.error || "Unable to send verification code. Please try again.");
-        setLoading(false);
-        return;
-      }
-
-      const msg = data.message || "A verification code has been sent to your registered email.";
+      const msg = data.message || "OTP has been sent to your registered email address.";
       setStatusMessage(msg);
-      sessionStorage.setItem("shopora_recovery_email", trimmed.toLowerCase());
+      sessionStorage.setItem("shopora_recovery_email", normalizedEmail);
       sessionStorage.setItem("shopora_otp_sent_at", String(Date.now()));
 
       setTimeout(() => {
         navigate("/verify-otp", {
           state: {
-            email: trimmed.toLowerCase(),
+            email: normalizedEmail,
             infoMessage: msg
           }
         });
       }, 900);
-    } catch {
-      setError("Network error while connecting to authentication service.");
+    } catch (err) {
+      setError(
+        err.response?.data?.error ||
+          "Unable to send OTP email. Check backend SMTP configuration and try again."
+      );
     } finally {
       setLoading(false);
     }
@@ -200,7 +195,7 @@ export function VerifyOtpPage() {
   const email =
     location.state?.email || sessionStorage.getItem("shopora_recovery_email") || "";
   const initialNotice =
-    location.state?.infoMessage || "A verification code has been sent to your registered email.";
+    location.state?.infoMessage || "OTP has been sent to your registered email address.";
 
   const [digits, setDigits] = useState(["", "", "", "", "", ""]);
   const [error, setError] = useState("");
@@ -283,28 +278,20 @@ export function VerifyOtpPage() {
     setLoading(true);
 
     try {
-      const res = await fetch("/api/auth/verify-otp", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, otp })
+      const { data } = await axios.post("/api/auth/verify-otp", {
+        email: email.trim().toLowerCase(),
+        otp
       });
-      const data = await res.json();
-
-      if (!res.ok) {
-        setError(data.error || "Invalid verification code.");
-        setLoading(false);
-        return;
-      }
 
       sessionStorage.setItem("shopora_reset_token", data.resetToken);
       navigate("/reset-password", {
         state: {
-          email,
+          email: email.trim().toLowerCase(),
           resetToken: data.resetToken
         }
       });
-    } catch {
-      setError("Network error while verifying OTP.");
+    } catch (err) {
+      setError(err.response?.data?.error || "Invalid verification code.");
     } finally {
       setLoading(false);
     }
@@ -316,27 +303,21 @@ export function VerifyOtpPage() {
     setResending(true);
 
     try {
-      const res = await fetch("/api/auth/resend-otp", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email })
+      const { data } = await axios.post("/api/auth/resend-otp", {
+        email: email.trim().toLowerCase()
       });
-      const data = await res.json();
 
-      if (!res.ok) {
-        setError(data.error || "Unable to resend OTP right now.");
-        if (data.retryAfterSeconds) {
-          setResendCooldown(data.retryAfterSeconds);
-        }
-      } else {
-        setDigits(["", "", "", "", "", ""]);
-        setExpirySeconds(data.expiresInSeconds || 300);
-        setResendCooldown(data.resendCooldownSeconds || 60);
-        setNotice(data.message || "A new verification code has been sent to your registered email.");
-        inputRefs.current[0]?.focus();
+      setDigits(["", "", "", "", "", ""]);
+      setExpirySeconds(data.expiresInSeconds || 300);
+      setResendCooldown(data.resendCooldownSeconds || 60);
+      setNotice(data.message || "OTP has been sent to your registered email address.");
+      inputRefs.current[0]?.focus();
+    } catch (err) {
+      const errData = err.response?.data;
+      setError(errData?.error || "Unable to resend OTP right now.");
+      if (errData?.retryAfterSeconds) {
+        setResendCooldown(errData.retryAfterSeconds);
       }
-    } catch {
-      setError("Network error while resending OTP.");
     } finally {
       setResending(false);
     }
@@ -506,36 +487,25 @@ export function ResetPasswordPage() {
 
     setLoading(true);
     try {
-      const res = await fetch("/api/auth/reset-password", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          email,
-          resetToken,
-          newPassword,
-          confirmPassword
-        })
+      const { data } = await axios.post("/api/auth/reset-password", {
+        email: email.trim().toLowerCase(),
+        resetToken,
+        newPassword,
+        confirmPassword
       });
-      const data = await res.json();
-
-      if (!res.ok) {
-        setError(data.error || "Unable to update password.");
-        setLoading(false);
-        return;
-      }
 
       sessionStorage.removeItem("shopora_reset_token");
       sessionStorage.removeItem("shopora_recovery_email");
       sessionStorage.removeItem("shopora_otp_sent_at");
 
-      const msg = data.message || "Your password has been changed successfully.";
+      const msg = data.message || "Password Reset Successfully";
       setSuccessMsg(msg);
 
       setTimeout(() => {
         navigate("/", { state: { passwordResetSuccess: msg } });
       }, 1500);
-    } catch {
-      setError("Network error while updating password.");
+    } catch (err) {
+      setError(err.response?.data?.error || "Unable to update password.");
     } finally {
       setLoading(false);
     }
