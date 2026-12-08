@@ -1958,7 +1958,9 @@ function AdminPage({ products, orders, onAddProduct, onUpdateProduct, onDeletePr
         });
         const data = await res.json();
         if (data.url) {
-          setProductForm((prev) => ({ ...prev, image: data.url }));
+          const apiBase = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
+          const resolved = data.url.startsWith("/") && apiBase ? `${apiBase}${data.url}` : data.url;
+          setProductForm((prev) => ({ ...prev, image: resolved }));
         } else {
           setProductForm((prev) => ({ ...prev, image: base64 }));
         }
