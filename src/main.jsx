@@ -1,12 +1,14 @@
+
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import axios from 'axios';
 import App from './App.jsx';
 import './index.css';
 
+// Localhost for development, Render for production
 const API_BASE = import.meta.env.DEV
   ? ''
-  : (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
+  : 'https://shopora-backend-tb4k.onrender.com';
 
 axios.defaults.baseURL = API_BASE;
 
@@ -20,6 +22,7 @@ window.fetch = (input, init) => {
   ) {
     return nativeFetch(`${API_BASE}${input}`, init);
   }
+
   return nativeFetch(input, init);
 };
 
