@@ -384,6 +384,7 @@ function StoreNav({ cartCount, wishlistCount, onSearch }) {
   const [menu, setMenu] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const [activeUser, setActiveUser] = useState(getActiveSessionUser);
   const navigate = useNavigate();
 
   const navLinks = (
@@ -434,20 +435,33 @@ function StoreNav({ cartCount, wishlistCount, onSearch }) {
           </button>
           {menu && (
             <div className="menu-popover" onClick={() => setMenu(false)}>
-              <Link to="/profile" data-testid="profile-link">My Profile</Link>
-              <Link to="/orders" data-testid="orders-link">My Orders</Link>
-              <Link to="/admin" style={{ color: "var(--forest)", fontWeight: 700 }}>
-                Admin Portal
-              </Link>
-              <button
-                onClick={() => {
-                  clearAuthSession();
-                  navigate("/");
-                }}
-                data-testid="logout-button"
-              >
-                Log out
-              </button>
+              {activeUser ? (
+                <>
+                  <span className="menu-account-name">{activeUser.name || activeUser.email}</span>
+                  <Link to="/profile" data-testid="profile-link">My Profile</Link>
+                  <Link to="/orders" data-testid="orders-link">My Orders</Link>
+                  <Link to="/admin" style={{ color: "var(--forest)", fontWeight: 700 }}>
+                    Admin Portal
+                  </Link>
+                  <button
+                    onClick={() => {
+                      clearAuthSession();
+                      setActiveUser(null);
+                      navigate("/");
+                    }}
+                    data-testid="logout-button"
+                  >
+                    Log out
+                  </button>
+                </>
+              ) : (
+                <>
+                  <Link to="/" data-testid="profile-sign-in-link">Sign In</Link>
+                  <Link to="/create-account" data-testid="profile-create-account-link">
+                    Create Account
+                  </Link>
+                </>
+              )}
             </div>
           )}
         </div>

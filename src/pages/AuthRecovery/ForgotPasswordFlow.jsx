@@ -668,9 +668,11 @@ export function CreateAccountPage() {
       localStorage.setItem("shopora_user_session", JSON.stringify(data.user));
       navigate("/shop");
     } catch (err) {
-      setError(
-        err.response?.data?.error || "Unable to create account. Please try again."
-      );
+      setError(err.response?.data?.error || (
+        err.response
+          ? "Unable to create account. Please try again."
+          : "Could not connect to the account server. Please make sure the backend is running and try again."
+      ));
     } finally {
       setLoading(false);
     }
