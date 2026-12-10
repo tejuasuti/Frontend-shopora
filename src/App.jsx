@@ -2591,10 +2591,10 @@ function AppRoutes() {
       <Route path="/create-account" element={<CreateAccountPage onSignIn={acceptSession} />} />
       <Route path="/admin/*" element={user?.role === "ROLE_ADMIN"
         ? <StoreApp admin key={user.id} user={user} onSignIn={acceptSession} />
-        : <Navigate to={user ? "/shop" : "/admin/login"} replace />} />
+        : <Navigate to={user?.role === "ROLE_CUSTOMER" ? "/shop" : "/admin/login"} replace />} />
       <Route path="*" element={user?.role === "ROLE_CUSTOMER"
         ? <StoreApp key={user.id} user={user} onSignIn={acceptSession} />
-        : <Navigate to={user ? "/admin" : "/login"} replace />} />
+        : <Navigate to={user?.role === "ROLE_ADMIN" ? "/admin" : "/login"} replace />} />
     </Routes>
     </>
   );
