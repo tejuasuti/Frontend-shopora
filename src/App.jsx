@@ -44,6 +44,7 @@ import ShoppingAssistant from "./components/ShoppingAssistant/ShoppingAssistant"
 import { openRazorpay } from "./razorpay";
 import "./App.css";
 import "./storefront-home.css";
+import "./customer-pages.css";
 
 // ─────────────────────────────────────────────────────────────
 // Initial Curated Assets & Fallback Catalog
@@ -419,7 +420,7 @@ function ProductCard({ product, onCart, onWish, wished }) {
         className={`wish-button ${wished ? "active" : ""}`}
         onClick={() => onWish(product)}
         data-testid={`wishlist-${product.id}`}
-        aria-label="Save to wishlist"
+        aria-label={wished ? "Remove from wishlist" : "Save to wishlist"}
       >
         <Heart size={15} fill={wished ? "currentColor" : "none"} />
       </button>
@@ -859,9 +860,10 @@ function CheckoutPage({ cart, updateQty, remove, onOrderSaved, onOrderComplete, 
   };
 
   const steps = ["Bag", "Address", "Summary", "Payment", "Confirmation"].map((title, index) => ({ title, num: index + 1 }));
+  const itemCount = cart.reduce((count, item) => count + item.quantity, 0);
 
   return (
-    <main className="simple-page checkout-step-container">
+    <main className={`simple-page checkout-step-container${currentStep === 1 ? " bag-page" : ""}`}>
       <nav className="checkout-progress" aria-label="Checkout progress">
         <ol>
           {steps.map(({ title, num }) => {
@@ -886,6 +888,7 @@ function CheckoutPage({ cart, updateQty, remove, onOrderSaved, onOrderComplete, 
         <>
           <div className="page-title">
             <h1>Shopping Bag</h1>
+            {itemCount > 0 && <p>{itemCount} {itemCount === 1 ? "item" : "items"} in your bag</p>}
           </div>
           {!cart.length ? (
             <div className="empty-state">
@@ -903,12 +906,13 @@ function CheckoutPage({ cart, updateQty, remove, onOrderSaved, onOrderComplete, 
                     <img src={item.image} alt={item.name} />
                     <div>
                       <p className="product-brand">{item.brand}</p>
-                      <h3>{item.name}</h3>
+                      <h3><Link to={`/product/${item.id}`}>{item.name}</Link></h3>
                       <p className="cart-meta">
                         {item.color} · Size: {item.size || "M"}
                       </p>
                       <div className="quantity">
                         <button
+                          aria-label={`Decrease quantity of ${item.name}`}
                           onClick={() => updateQty(item, -1)}
                           data-testid={`cart-decrease-${item.id}`}
                         >
@@ -916,6 +920,7 @@ function CheckoutPage({ cart, updateQty, remove, onOrderSaved, onOrderComplete, 
                         </button>
                         <span>{item.quantity}</span>
                         <button
+                          aria-label={`Increase quantity of ${item.name}`}
                           onClick={() => updateQty(item, 1)}
                           data-testid={`cart-increase-${item.id}`}
                         >
@@ -929,6 +934,7 @@ function CheckoutPage({ cart, updateQty, remove, onOrderSaved, onOrderComplete, 
                       onClick={() => remove(item)}
                       data-testid={`remove-${item.id}`}
                       title="Remove item"
+                      aria-label={`Remove ${item.name} from bag`}
                     >
                       <Trash2 size={16} />
                     </button>
@@ -1198,7 +1204,7 @@ function CheckoutPage({ cart, updateQty, remove, onOrderSaved, onOrderComplete, 
                 <span>Final Payable</span>
                 <b>{money(totalAmount)}</b>
               </div>
-              
+
             </aside>
           </div>
         </>
@@ -1336,27 +1342,26 @@ function CheckoutPage({ cart, updateQty, remove, onOrderSaved, onOrderComplete, 
 // ─────────────────────────────────────────────────────────────
 function WishlistPage({ wishlist, onCart, onWish }) {
   return (
-    <main className="simple-page">
+    <main className="simple-page favorites-page">
       <div className="page-title">
-        <p className="eyebrow dark-eyebrow">YOUR EDIT / SAVED PIECES</p>
-        <h1>Wishlist</h1>
+        <h1>Favorites</h1>
+        <p>{wishlist.length} saved {wishlist.length === 1 ? "item" : "items"}</p>
       </div>
       {!wishlist.length ? (
         <div className="empty-state">
           <Heart size={36} />
-          <h2>Save the pieces you love.</h2>
+          <h2>No favorites yet</h2>
+          <p>Tap the heart on a product to save it here.</p>
           <Link className="primary-button" to="/shop">
             Explore the edit <ArrowRight size={17} />
           </Link>
         </div>
       ) : (
-        <ProductGrid
-          items={wishlist}
-          onCart={onCart}
-          onWish={onWish}
-          wishlist={wishlist}
-          title="Saved for later"
-        />
+        <section className="product-grid" aria-label="Saved products" data-testid="product-grid">
+          {wishlist.map((product) => (
+            <ProductCard key={product.id} product={product} onCart={onCart} onWish={onWish} wished />
+          ))}
+        </section>
       )}
     </main>
   );
@@ -2147,11 +2152,11 @@ function ContactForm({ account, onSave }) {
   }
 
   return (
-    <form className="checkout-card checkout-form" onSubmit={submit}>
+    <form className="checkout-card checkout-form profile-form" onSubmit={submit}>
       <h2>Contact information</h2>
-      <label>Name<input required name="name" defaultValue={account.name} maxLength={120} /></label>
-      <label>Phone<input required type="tel" name="phone" defaultValue={account.phone || ""} /></label>
-      <button className="primary-button" disabled={saving}>Save contact</button>
+      <label>Full name<input required name="name" autoComplete="name" defaultValue={account.name} maxLength={120} /></label>
+      <label>Phone number<input required type="tel" name="phone" autoComplete="tel" defaultValue={account.phone || ""} /></label>
+      <button className="primary-button" disabled={saving}>{saving ? "Saving…" : "Save contact"}</button>
       {saved && <p role="status">Contact information updated.</p>}
     </form>
   );
@@ -2178,22 +2183,24 @@ function ProfilePage({ user, onUpdateProfile, onPasswordChanged, onLogout }) {
   }
 
   return (
-    <main className="simple-page">
-      <h1>My profile</h1>
+    <main className="simple-page customer-profile">
+      <header className="page-title"><h1>My profile</h1></header>
       <div className="profile-card">
-        <div className="avatar">{user.name.charAt(0).toUpperCase()}</div>
+        <div className="avatar" aria-hidden="true">{user.name.charAt(0).toUpperCase()}</div>
         <div><h2>{user.name}</h2><p>{user.email}</p><p>{user.phone}</p></div>
+        <button className="outline-button" onClick={onLogout}>Log out</button>
       </div>
-      <ContactForm account={user} onSave={onUpdateProfile} />
-      <form className="checkout-card checkout-form" onSubmit={changePassword}>
-        <h2>Change password</h2>
-        <label>Current password<input required type="password" name="currentPassword" autoComplete="current-password" /></label>
-        <label>New password<input required type="password" name="newPassword" autoComplete="new-password" /></label>
-        <label>Confirm new password<input required type="password" name="confirmPassword" autoComplete="new-password" /></label>
-        {message && <p role="alert">{message}</p>}
-        <button className="primary-button" disabled={saving}>Update password</button>
-      </form>
-      <button className="outline-button" onClick={onLogout}>Log out</button>
+      <div className="profile-forms">
+        <ContactForm account={user} onSave={onUpdateProfile} />
+        <form className="checkout-card checkout-form profile-form" onSubmit={changePassword}>
+          <h2>Change password</h2>
+          <label>Current password<input required type="password" name="currentPassword" autoComplete="current-password" /></label>
+          <label>New password<input required type="password" name="newPassword" autoComplete="new-password" /></label>
+          <label>Confirm new password<input required type="password" name="confirmPassword" autoComplete="new-password" /></label>
+          {message && <p role="alert">{message}</p>}
+          <button className="primary-button" disabled={saving}>{saving ? "Updating…" : "Update password"}</button>
+        </form>
+      </div>
     </main>
   );
 }
