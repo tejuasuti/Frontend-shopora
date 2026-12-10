@@ -773,6 +773,9 @@ function ProductPage({ products, onCart, onWish, wishlist }) {
 function CheckoutPage({ cart, updateQty, remove, onOrderSaved, onOrderComplete, user }) {
   // 1: Cart, 2: Address, 3: Summary, 4: Payment, 5: Confirmation
   const [currentStep, setCurrentStep] = useState(1);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [currentStep]);
 
   const addressKey = `shopora.address.${user.id}`;
   const [address, setAddress] = useState(() => {
@@ -859,38 +862,29 @@ function CheckoutPage({ cart, updateQty, remove, onOrderSaved, onOrderComplete, 
 
   return (
     <main className="simple-page checkout-step-container">
-      {/* 5-Step Stepper Header */}
-      <div className="checkout-stepper">
-        {steps.map((st, idx) => (
-          <React.Fragment key={st.num}>
-            <div
-              className={`step-item ${currentStep === st.num ? "active" : currentStep > st.num ? "completed" : ""}`}
-              onClick={() => {
-                // Allow navigating back to completed steps
-                if (!pendingOrder && !isProcessing && currentStep > st.num && currentStep !== 5) {
-                  setCurrentStep(st.num);
-                }
-              }}
-            >
-              <span className="step-number">
-                {currentStep > st.num ? "✓" : st.num}
-              </span>
-              <span>{st.title}</span>
-            </div>
-            {idx < steps.length - 1 && (
-              <div className={`step-line ${currentStep > st.num ? "completed" : ""}`} />
-            )}
-          </React.Fragment>
-        ))}
-      </div>
-
-      {/* ──────────────────────────────────────────
-          STEP 1: SHOPPING CART
-          ────────────────────────────────────────── */}
+      <nav className="checkout-progress" aria-label="Checkout progress">
+        <ol>
+          {steps.map(({ title, num }) => {
+            const complete = currentStep > num;
+            const canReturn = complete && !pendingOrder && !isProcessing && currentStep !== 5;
+            return (
+              <li key={num}>
+                <button type="button" className="checkout-progress-step"
+                  data-complete={complete} aria-current={currentStep === num ? "step" : undefined}
+                  disabled={!canReturn} onClick={() => setCurrentStep(num)}>
+                  <span className="checkout-progress-icon" aria-hidden="true">
+                    {complete ? <Check size={16} strokeWidth={2.5} /> : num}
+                  </span>
+                  <span>{title}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      </nav>
       {currentStep === 1 && (
         <>
           <div className="page-title">
-            <p className="eyebrow dark-eyebrow">STEP 1 OF 5 / REVIEW BAG</p>
             <h1>Shopping Bag</h1>
           </div>
           {!cart.length ? (
@@ -983,19 +977,18 @@ function CheckoutPage({ cart, updateQty, remove, onOrderSaved, onOrderComplete, 
       {currentStep === 2 && (
         <>
           <div className="page-title">
-            <p className="eyebrow dark-eyebrow">STEP 2 OF 5 / SHIPPING</p>
             <h1>Delivery Address</h1>
           </div>
           <div className="checkout-layout">
             <form className="checkout-card" onSubmit={handleAddressSubmit}>
-              <h2>Enter Your Shipping Details</h2>
-              <p className="subtitle">Please provide your destination address for seamless delivery.</p>
+              <h2>Shipping details</h2>
+              <p className="subtitle">Enter the address where you want your order delivered.</p>
 
               <div className="checkout-form">
                 <div className="form-two">
                   <div>
-                    <label className="field-label">Full Name *</label>
-                    <input
+                    <label className="field-label" htmlFor="checkout-full-name">Full Name *</label>
+                    <input id="checkout-full-name" autoComplete="name"
                       required
                       placeholder="e.g. Alex Morgan"
                       value={address.fullName}
@@ -1004,8 +997,8 @@ function CheckoutPage({ cart, updateQty, remove, onOrderSaved, onOrderComplete, 
                     />
                   </div>
                   <div>
-                    <label className="field-label">Mobile Number *</label>
-                    <input
+                    <label className="field-label" htmlFor="checkout-mobile">Mobile Number *</label>
+                    <input id="checkout-mobile" autoComplete="tel" inputMode="tel"
                       required
                       placeholder="10-digit Mobile Number"
                       value={address.mobile}
@@ -1016,8 +1009,8 @@ function CheckoutPage({ cart, updateQty, remove, onOrderSaved, onOrderComplete, 
                 </div>
 
                 <div>
-                  <label className="field-label">House Number & Street Address *</label>
-                  <input
+                  <label className="field-label" htmlFor="checkout-street">House Number & Street Address *</label>
+                  <input id="checkout-street" autoComplete="street-address"
                     required
                     placeholder="House/Flat No., Building Name, Street"
                     value={address.houseAddress}
@@ -1028,8 +1021,8 @@ function CheckoutPage({ cart, updateQty, remove, onOrderSaved, onOrderComplete, 
 
                 <div className="form-two">
                   <div>
-                    <label className="field-label">City *</label>
-                    <input
+                    <label className="field-label" htmlFor="checkout-city">City *</label>
+                    <input id="checkout-city" autoComplete="address-level2"
                       required
                       placeholder="City"
                       value={address.city}
@@ -1037,8 +1030,8 @@ function CheckoutPage({ cart, updateQty, remove, onOrderSaved, onOrderComplete, 
                     />
                   </div>
                   <div>
-                    <label className="field-label">State *</label>
-                    <input
+                    <label className="field-label" htmlFor="checkout-state">State *</label>
+                    <input id="checkout-state" autoComplete="address-level1"
                       required
                       placeholder="State"
                       value={address.state}
@@ -1048,8 +1041,8 @@ function CheckoutPage({ cart, updateQty, remove, onOrderSaved, onOrderComplete, 
                 </div>
 
                 <div>
-                  <label className="field-label">PIN Code *</label>
-                  <input
+                  <label className="field-label" htmlFor="checkout-pin">PIN Code *</label>
+                  <input id="checkout-pin" autoComplete="postal-code" inputMode="numeric"
                     required
                     placeholder="6-digit PIN Code"
                     value={address.pincode}
@@ -1069,7 +1062,7 @@ function CheckoutPage({ cart, updateQty, remove, onOrderSaved, onOrderComplete, 
                   </label>
                 </div>
 
-                <div style={{ display: "flex", gap: 14, marginTop: 20 }}>
+                <div className="checkout-actions">
                   <button
                     type="button"
                     className="outline-button"
@@ -1080,7 +1073,6 @@ function CheckoutPage({ cart, updateQty, remove, onOrderSaved, onOrderComplete, 
                   <button
                     className="primary-button"
                     type="submit"
-                    style={{ flex: 1 }}
                   >
                     Continue to Order Summary <ArrowRight size={17} />
                   </button>
@@ -1112,13 +1104,12 @@ function CheckoutPage({ cart, updateQty, remove, onOrderSaved, onOrderComplete, 
       {currentStep === 3 && (
         <>
           <div className="page-title">
-            <p className="eyebrow dark-eyebrow">STEP 3 OF 5 / REVIEW</p>
             <h1>Order Summary</h1>
           </div>
           <div className="checkout-layout">
             <div className="checkout-card">
-              <h2>Review Your Order Before Payment</h2>
-              <p className="subtitle">Verify your selected pieces and delivery destination.</p>
+              <h2>Delivery and items</h2>
+              <p className="subtitle">Check your delivery address and items before paying.</p>
 
               {/* Delivery Address Preview */}
               <div className="saved-address-box">
@@ -1137,7 +1128,7 @@ function CheckoutPage({ cart, updateQty, remove, onOrderSaved, onOrderComplete, 
               </div>
 
               {/* Items List */}
-              <h3 style={{ fontSize: 15, margin: "24px 0 12px" }}>Selected Pieces ({cart.length})</h3>
+              <h3 style={{ fontSize: 15, margin: "24px 0 12px" }}>Items in your order ({cart.length})</h3>
               <div style={{ display: "flex", flexDirection: "column", gap: 14, marginBottom: 28 }}>
                 {cart.map((item) => (
                   <div
@@ -1169,7 +1160,7 @@ function CheckoutPage({ cart, updateQty, remove, onOrderSaved, onOrderComplete, 
                 ))}
               </div>
 
-              <div style={{ display: "flex", gap: 14 }}>
+              <div className="checkout-actions">
                 <button
                   type="button"
                   className="outline-button"
@@ -1179,7 +1170,6 @@ function CheckoutPage({ cart, updateQty, remove, onOrderSaved, onOrderComplete, 
                 </button>
                 <button
                   className="primary-button"
-                  style={{ flex: 1 }}
                   onClick={() => setCurrentStep(4)}
                 >
                   Proceed to Payment <ArrowRight size={17} />
@@ -1208,7 +1198,7 @@ function CheckoutPage({ cart, updateQty, remove, onOrderSaved, onOrderComplete, 
                 <span>Final Payable</span>
                 <b>{money(totalAmount)}</b>
               </div>
-              <p>Safe & Encrypted 256-Bit SSL Checkout</p>
+              
             </aside>
           </div>
         </>
@@ -1220,8 +1210,7 @@ function CheckoutPage({ cart, updateQty, remove, onOrderSaved, onOrderComplete, 
       {currentStep === 4 && (
         <>
           <div className="page-title">
-            <p className="eyebrow dark-eyebrow">STEP 4 OF 5 / PAYMENT</p>
-            <h1>Choose Payment Method</h1>
+            <h1>Payment</h1>
           </div>
           <div className="checkout-layout">
             <form className="checkout-card" onSubmit={handlePaymentSubmit}>
@@ -1242,7 +1231,7 @@ function CheckoutPage({ cart, updateQty, remove, onOrderSaved, onOrderComplete, 
               </fieldset>
               {pendingOrder && <p className="subtitle">You can also resume this payment from <Link to="/orders">My Orders</Link>.</p>}
               {checkoutError && <p className="form-message error" role="alert">{checkoutError}</p>}
-              <div style={{ display: "flex", gap: 14, marginTop: 24 }}>
+              <div className="checkout-actions">
                 <button
                   type="button"
                   className="outline-button"
@@ -1255,7 +1244,6 @@ function CheckoutPage({ cart, updateQty, remove, onOrderSaved, onOrderComplete, 
                   className="primary-button"
                   type="submit"
                   disabled={isProcessing}
-                  style={{ flex: 1 }}
                   data-testid="place-order-button"
                 >
                   {isProcessing ? "Processing…" : pendingOrder ? "Resume payment" : paymentMethod === "Razorpay" ? "Pay with Razorpay" : "Place order"} <ArrowUpRight size={17} />
@@ -1293,89 +1281,49 @@ function CheckoutPage({ cart, updateQty, remove, onOrderSaved, onOrderComplete, 
           STEP 5: ORDER CONFIRMATION
           ────────────────────────────────────────── */}
       {currentStep === 5 && confirmedOrder && (
-        <section className="checkout-card" style={{ maxWidth: 880, margin: "0 auto", textAlign: "center", padding: "50px 30px" }}>
-          <div
-            style={{
-              width: 72,
-              height: 72,
-              borderRadius: "50%",
-              background: "var(--sage)",
-              color: "var(--forest)",
-              display: "grid",
-              placeItems: "center",
-              margin: "0 auto 24px"
-            }}
-          >
-            <Check size={36} />
-          </div>
+        <section className="checkout-card checkout-confirmation" aria-labelledby="checkout-confirmation-title">
+          <header className="checkout-confirmation-header">
+            <span className="checkout-confirmation-icon"><Check size={28} aria-hidden="true" /></span>
+            <h1 id="checkout-confirmation-title">Order placed</h1>
+            <p>View delivery updates and payment details in My Orders.</p>
+            <p className="checkout-order-reference">Order number <strong>{confirmedOrder.id}</strong></p>
+          </header>
 
-          <p className="eyebrow dark-eyebrow" style={{ color: "var(--forest)" }}>
-            ORDER CONFIRMED · THANK YOU
-          </p>
-          <h1 style={{ fontSize: "clamp(32px, 5vw, 56px)", margin: "0 0 16px", letterSpacing: "-0.06em", color: "var(--charcoal)" }}>
-            Your Order is Placed!
-          </h1>
-          <p style={{ maxWidth: 520, margin: "0 auto 32px", color: "#6e7a71", fontSize: 14, lineHeight: 1.6 }}>
-            We've received your order and our boutique stylists are preparing it for dispatch. Your unique order ID is:
-          </p>
-
-          <div
-            style={{
-              display: "inline-block",
-              background: "#f4f7f5",
-              border: "1px dashed var(--forest)",
-              padding: "12px 28px",
-              borderRadius: 4,
-              font: "700 18px 'DM Mono', monospace",
-              color: "var(--forest)",
-              marginBottom: 36
-            }}
-          >
-            {confirmedOrder.id}
-          </div>
-
-          <div style={{ textAlign: "left", background: "#fafbfa", border: "1px solid #e1e6e2", borderRadius: 4, padding: 24, marginBottom: 36 }}>
-            <h3 style={{ fontSize: 16, margin: "0 0 16px", color: "var(--forest)" }}>Order Details</h3>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 16, fontSize: 13, marginBottom: 20 }}>
+          <div className="checkout-receipt">
+            <h2>Order details</h2>
+            <dl className="checkout-receipt-details">
               <div>
-                <span style={{ color: "#7d8b82", display: "block", fontSize: 11 }}>Delivery Destination:</span>
-                <strong>{confirmedOrder.deliveryAddress?.fullName}</strong>
-                <p style={{ margin: "2px 0", color: "#555" }}>
-                  {confirmedOrder.deliveryAddress?.address}, {confirmedOrder.deliveryAddress?.city} - {confirmedOrder.deliveryAddress?.pincode}
-                </p>
+                <dt>Delivering to</dt>
+                <dd>{confirmedOrder.deliveryAddress?.fullName}</dd>
+                <dd>{[confirmedOrder.deliveryAddress?.address, confirmedOrder.deliveryAddress?.city,
+                  confirmedOrder.deliveryAddress?.pincode].filter(Boolean).join(", ")}</dd>
               </div>
               <div>
-                <span style={{ color: "#7d8b82", display: "block", fontSize: 11 }}>Payment Method:</span>
-                <strong>{confirmedOrder.paymentMethod}</strong>
-                <p style={{ margin: "2px 0", color: "var(--forest)" }}>
-                  Status: {confirmedOrder.paymentStatus}
-                </p>
+                <dt>Payment method</dt>
+                <dd>{confirmedOrder.paymentMethod}</dd>
+                <dd>{confirmedOrder.paymentStatus}</dd>
               </div>
               <div>
-                <span style={{ color: "#7d8b82", display: "block", fontSize: 11 }}>Total Amount Paid:</span>
-                <strong style={{ fontSize: 16, color: "var(--forest)" }}>{money(confirmedOrder.total)}</strong>
+                <dt>Order total</dt>
+                <dd><strong>{money(confirmedOrder.total)}</strong></dd>
               </div>
-            </div>
-
-            <h4 style={{ fontSize: 13, margin: "16px 0 10px" }}>Ordered Items ({confirmedOrder.items?.length}):</h4>
-            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-              {confirmedOrder.items?.map((item, i) => (
-                <div key={i} style={{ display: "flex", alignItems: "center", gap: 12, fontSize: 12, borderTop: "1px solid #eee", paddingTop: 10 }}>
-                  <img src={item.image} alt={item.name} style={{ width: 40, height: 48, objectFit: "cover", borderRadius: 2 }} />
-                  <span style={{ flex: 1 }}>{item.name} (Qty: {item.quantity})</span>
-                  <b>{money(item.price * item.quantity)}</b>
-                </div>
-              ))}
-            </div>
+            </dl>
+            {confirmedOrder.items?.length > 0 && (
+              <ul className="checkout-receipt-items">
+                {confirmedOrder.items.map((item, index) => (
+                  <li key={index}>
+                    {item.image && <img src={item.image} alt="" />}
+                    <span>{item.name}<small>Qty {item.quantity}</small></span>
+                    <strong>{money(item.price * item.quantity)}</strong>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
 
-          <div style={{ display: "flex", justifyContent: "center", gap: 18, flexWrap: "wrap" }}>
-            <Link className="primary-button" to="/orders" style={{ minWidth: 200 }}>
-              Track in My Orders <ArrowRight size={17} />
-            </Link>
-            <Link className="outline-button" to="/shop" style={{ minWidth: 200 }}>
-              Continue Shopping
-            </Link>
+          <div className="checkout-actions checkout-confirmation-actions">
+            <Link className="primary-button" to="/orders">View my orders <ArrowRight size={17} /></Link>
+            <Link className="outline-button" to="/shop">Continue shopping</Link>
           </div>
         </section>
       )}
