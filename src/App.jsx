@@ -2556,7 +2556,7 @@ function AppRoutes() {
     const expire = () => setUser(null);
     window.addEventListener("shopora-session-expired", expire);
     fetch("/api/auth/me", { signal: controller.signal }).then(async response => {
-      if (response.status === 401) return;
+      if (response.status === 401 || response.status === 403) return;
       if (!response.ok) throw new Error("Could not verify your session.");
       setUser((await response.json()).user);
     }).catch(error => {
