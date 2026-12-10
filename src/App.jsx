@@ -43,6 +43,7 @@ import {
 import ShoppingAssistant from "./components/ShoppingAssistant/ShoppingAssistant";
 import { openRazorpay } from "./razorpay";
 import "./App.css";
+import "./storefront-home.css";
 
 // ─────────────────────────────────────────────────────────────
 // Initial Curated Assets & Fallback Catalog
@@ -396,6 +397,7 @@ function StoreNav({ cartCount, wishlistCount, onSearch, activeUser, onLogout, ca
 // ─────────────────────────────────────────────────────────────
 function ProductCard({ product, onCart, onWish, wished }) {
   const discountPercent = Math.round((1 - product.price / product.original) * 100);
+  const soldOut = product.stock === 0;
 
   return (
     <motion.article
@@ -431,16 +433,17 @@ function ProductCard({ product, onCart, onWish, wished }) {
           {product.original > product.price && (
             <del>{money(product.original)}</del>
           )}
-          <span>
-            <Star size={11} fill="currentColor" /> {product.rating || 4.7}
-          </span>
+          {product.reviews > 0 && product.rating > 0 && (
+            <span><Star size={11} fill="currentColor" /> {product.rating}</span>
+          )}
         </div>
         <button
           className="small-cart"
           onClick={() => onCart(product)}
+          disabled={soldOut}
           data-testid={`add-cart-${product.id}`}
         >
-          Add to cart <Plus size={13} />
+          {soldOut ? "Out of stock" : <>Add to cart <Plus size={13} /></>}
         </button>
       </div>
     </motion.article>
@@ -484,109 +487,71 @@ function ProductGrid({ items, onCart, onWish, wishlist, title = "The edit" }) {
 // ─────────────────────────────────────────────────────────────
 // 4. HomePage Component (EXACT HOMEPAGE DESIGN)
 // ─────────────────────────────────────────────────────────────
+const homeCategories = ["Women", "Men", "Footwear", "Accessories", "Kids"];
+const categoryPhotography = { Men: images.black };
+
 function HomePage({ products, onCart, onWish, wishlist, search }) {
-  const shown = search
-    ? products.filter((p) =>
-        `${p.name} ${p.brand} ${p.category} ${p.description || ""}`
-          .toLowerCase()
-          .includes(search.toLowerCase())
-      )
-    : products;
+  const query = search.trim().toLowerCase();
+  if (query) {
+    const matches = products.filter(product =>
+      [product.name, product.brand, product.category, product.description]
+        .some(value => value?.toLowerCase().includes(query))
+    );
+    return (
+      <main className="shop-page storefront-home">
+        <ProductGrid items={matches} onCart={onCart} onWish={onWish} wishlist={wishlist} title="Search results" />
+      </main>
+    );
+  }
+
+  const available = categoryNames(products);
+  const categories = [...homeCategories.filter(category => available.includes(category)),
+    ...available.filter(category => !homeCategories.includes(category))];
+  const availableProducts = products.filter(product => product.stock !== 0);
+  const featured = (availableProducts.length ? availableProducts : products).slice(0, 4);
 
   return (
-    <main className="shop-page">
-      <section className="shop-hero">
-        <div className="shop-hero-copy">
-          <p className="eyebrow">THE NEW SEASON / 01</p>
-          <h1>
-            Discover your<br />
-            <em>perfect style.</em>
-          </h1>
-          <p>Fashion that matches your personality.</p>
-          <Link className="hero-button" to="/catalog" data-testid="shop-now-button">
-            Shop now <ArrowUpRight size={17} />
+    <main className="shop-page storefront-home">
+      <section className="storefront-hero" aria-labelledby="storefront-title">
+        <div className="storefront-hero-copy">
+          <p className="storefront-kicker">The Shopora edit</p>
+          <h1 id="storefront-title">Good style.<br /><em>Every day.</em></h1>
+          <p className="storefront-intro">From the everyday essentials to the pieces that make the outfit.</p>
+          <Link className="storefront-cta" to="/catalog" data-testid="shop-now-button">
+            Shop the collection <ArrowUpRight size={18} aria-hidden="true" />
           </Link>
         </div>
-        <img src={images.woman} alt="New season fashion edit" />
-        <div className="hero-stamp">
-          SHOPORA<br />
-          <span>NEW / 2025</span>
+        <div className="storefront-hero-media">
+          <img src={images.woman} alt="" fetchPriority="high" />
         </div>
       </section>
 
-      <div className="marquee">
-        <span>
-          YOUR DAILY EDIT&nbsp; / &nbsp;MADE TO BE YOURS&nbsp; / &nbsp;YOUR DAILY EDIT&nbsp; / &nbsp;MADE TO BE YOURS&nbsp; / &nbsp;
-        </span>
-      </div>
-
-      <section className="category-strip">
-        <div className="section-heading">
-          <div>
-            <p className="eyebrow dark-eyebrow">FIND YOUR FREQUENCY</p>
-            <h2>Shop by category</h2>
+      {categories.length > 0 && (
+        <section className="storefront-section" aria-labelledby="storefront-categories">
+          <div className="storefront-heading">
+            <h2 id="storefront-categories">Shop by category</h2>
+            <Link to="/catalog">View all <ArrowRight size={16} aria-hidden="true" /></Link>
           </div>
-          <Link to="/catalog">
-            View all <ArrowRight size={16} />
-          </Link>
-        </div>
-        <div className="category-grid">
-          {categoryNames(products).slice(0, 4).map((category, index) => (
+          <div className="storefront-categories">
+            {categories.map(category => {
+              const photo = categoryPhotography[category] ||
+                products.find(product => product.category === category && product.image)?.image;
+              return (
+                <Link to={categoryPath(category)} className="storefront-category" key={category}
+                  data-testid={`category-${category.toLowerCase()}-tile`}>
+                  {photo && <img src={photo} alt="" loading="lazy" />}
+                  <span>{categoryLabel(category)} <ArrowUpRight size={17} aria-hidden="true" /></span>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
-            <Link
-              to={categoryPath(category)}
-              className={`category-tile tile-${index}`}
-              key={category}
-              data-testid={`category-${category.toLowerCase()}-tile`}
-            >
-              <span>{categoryLabel(category)}</span>
-              <ArrowUpRight size={18} />
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      {/* Trending Now */}
-      <ProductGrid
-        items={shown.slice(0, 5)}
-        onCart={onCart}
-        onWish={onWish}
-        wishlist={wishlist}
-        title={search ? "Search results" : "Trending now"}
-      />
-
-      <section className="offer-banner">
-        <div>
-          <p className="eyebrow">A LITTLE SOMETHING EXTRA</p>
-          <h2>
-            Good style<br />
-            <em>goes further.</em>
-          </h2>
-        </div>
-        <p>
-          Enjoy complimentary delivery on your first order.<br />
-          Use code <strong>FIRSTEDIT</strong>
-        </p>
-        <Link to="/catalog" data-testid="offer-shop-button">
-          Shop the offer <ArrowRight size={17} />
-        </Link>
-      </section>
-
-      {/* New Arrivals */}
-      <ProductGrid
-        items={products.slice(5, 15)}
-        onCart={onCart}
-        onWish={onWish}
-        wishlist={wishlist}
-        title="New arrivals"
-      />
+      <ProductGrid items={featured} onCart={onCart} onWish={onWish} wishlist={wishlist} title="New arrivals" />
     </main>
   );
 }
-
-// ─────────────────────────────────────────────────────────────
-// 5. ListingPage Component
-// ─────────────────────────────────────────────────────────────
 function ListingPage({ products, onCart, onWish, wishlist, search = "" }) {
   const { category } = useParams();
   const [sort, setSort] = useState("Popular");
@@ -680,12 +645,14 @@ function ProductPage({ products, onCart, onWish, wishlist }) {
           <img src={product.image} alt={product.name} />
         </div>
         <div className="detail-copy">
-          <p className="product-brand">{product.brand} / NEW SEASON</p>
+          <p className="product-brand">{product.brand}</p>
           <h1>{product.name}</h1>
-          <div className="detail-rating">
-            <Star size={14} fill="currentColor" /> {product.rating || 4.8}{" "}
-            <span>· {product.reviews || 24} customer reviews</span>
-          </div>
+          {product.reviews > 0 && product.rating > 0 && (
+            <div className="detail-rating">
+              <Star size={14} fill="currentColor" /> {product.rating}
+              <span>{product.reviews} customer reviews</span>
+            </div>
+          )}
           <div className="detail-price">
             <strong>{money(product.price)}</strong>
             {product.original > product.price && (
@@ -755,13 +722,15 @@ function ProductPage({ products, onCart, onWish, wishlist }) {
             <button
               className="primary-button"
               onClick={() => onCart(product, qty, size, color)}
+              disabled={product.stock === 0}
               data-testid="detail-add-cart"
             >
-              Add to cart <ShoppingBag size={17} />
+              {product.stock === 0 ? "Out of stock" : <>Add to cart <ShoppingBag size={17} /></>}
             </button>
             <button
               className="outline-button"
               onClick={() => onCart(product, qty, size, color, true)}
+              disabled={product.stock === 0}
               data-testid="buy-now-button"
             >
               Buy now
@@ -781,7 +750,7 @@ function ProductPage({ products, onCart, onWish, wishlist }) {
           <div className="specs">
             <span>Details & Availability</span>
             <p>
-              In Stock: {product.stock || 25} available · Relaxed fit · Soft-touch finish · Fast delivery
+              {product.stock === 0 ? "Out of stock" : product.stock > 0 ? `${product.stock} in stock` : "Check availability"}
             </p>
           </div>
         </div>
