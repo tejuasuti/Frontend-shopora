@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useNavigate, useParams } from "react-router-dom";
 import axios from "axios";
 import { AnimatePresence, motion } from "framer-motion";
@@ -24,7 +24,15 @@ import {
   X,
   Upload,
   Edit2,
-  Package
+  Package,
+  LayoutDashboard,
+  Tags,
+  Users,
+  Wallet,
+  LogOut,
+  CreditCard,
+  Truck,
+  Clock3
 } from "lucide-react";
 import {
   CreateAccountPage,
@@ -33,6 +41,7 @@ import {
   VerifyOtpPage
 } from "./pages/AuthRecovery/ForgotPasswordFlow";
 import ShoppingAssistant from "./components/ShoppingAssistant/ShoppingAssistant";
+import { openRazorpay } from "./razorpay";
 import "./App.css";
 
 // ─────────────────────────────────────────────────────────────
@@ -85,6 +94,21 @@ async function api(path, options) {
   const data = response.status === 204 ? null : await response.json();
   if (!response.ok) throw new Error(data?.error || "Request failed. Please try again.");
   return data;
+}
+
+const awaitingRazorpay = order => order.paymentMethod === "Razorpay" && order.paymentStatus === "Awaiting payment";
+
+async function payRazorpay(orderId, user) {
+  const path = `/api/payments/razorpay/${encodeURIComponent(orderId)}`;
+  const checkout = await api(`${path}/resume`, { method: "POST" });
+  if (!checkout.gatewayOrderId) return checkout.order;
+  const proof = await openRazorpay(checkout, user);
+  const { order } = await api(`${path}/verify`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(proof)
+  });
+  return order;
 }
 
 async function signOut(onSignIn, navigate, destination) {
@@ -777,7 +801,7 @@ function ProductPage({ products, onCart, onWish, wishlist }) {
 // ─────────────────────────────────────────────────────────────
 // 7. Full 5-Step Checkout Process
 // ─────────────────────────────────────────────────────────────
-function CheckoutPage({ cart, updateQty, remove, onOrderComplete, user }) {
+function CheckoutPage({ cart, updateQty, remove, onOrderSaved, onOrderComplete, user }) {
   // 1: Cart, 2: Address, 3: Summary, 4: Payment, 5: Confirmation
   const [currentStep, setCurrentStep] = useState(1);
 
@@ -791,7 +815,20 @@ function CheckoutPage({ cart, updateQty, remove, onOrderComplete, user }) {
       city: "", state: "", pincode: "", saveAddress: false };
   });
   const [isProcessing, setIsProcessing] = useState(false);
+  const orderRequest = useRef(null);
+  const [paymentMethod, setPaymentMethod] = useState("Cash on Delivery");
+  const [razorpayAvailable, setRazorpayAvailable] = useState(false);
+  const [pendingOrder, setPendingOrder] = useState(null);
   const [checkoutError, setCheckoutError] = useState("");
+
+  useEffect(() => {
+    if (currentStep !== 4) return;
+    const request = new AbortController();
+    api("/api/payments/razorpay/availability", { signal: request.signal })
+      .then(result => setRazorpayAvailable(result.available))
+      .catch(() => {});
+    return () => request.abort();
+  }, [currentStep]);
 
   // Confirmed order state
   const [confirmedOrder, setConfirmedOrder] = useState(null);
@@ -814,20 +851,31 @@ function CheckoutPage({ cart, updateQty, remove, onOrderComplete, user }) {
   // Payment confirmation & place order
   const handlePaymentSubmit = async (e) => {
     e.preventDefault();
+    if (isProcessing) return;
+    orderRequest.current ??= crypto.randomUUID();
     setIsProcessing(true);
 
     setCheckoutError("");
     try {
-      const { order } = await api("/api/orders", {
+      const placed = pendingOrder || (await api("/api/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          requestId: orderRequest.current,
           deliveryAddress: { fullName: address.fullName, mobile: address.mobile, address: address.houseAddress,
             city: address.city, state: address.state, pincode: address.pincode },
           items: cart.map(({ id, quantity, size }) => ({ id, quantity, size: size || "M" })),
-          paymentMethod: "Cash on Delivery"
+          paymentMethod
         })
-      });
+      })).order;
+      let order = placed;
+      if (awaitingRazorpay(placed)) {
+        setPendingOrder(placed);
+        onOrderSaved(placed);
+        order = await payRazorpay(placed.id, user);
+      }
+      setPendingOrder(null);
+      orderRequest.current = null;
       setConfirmedOrder(order);
       onOrderComplete(order);
       setCurrentStep(5);
@@ -850,7 +898,7 @@ function CheckoutPage({ cart, updateQty, remove, onOrderComplete, user }) {
               className={`step-item ${currentStep === st.num ? "active" : currentStep > st.num ? "completed" : ""}`}
               onClick={() => {
                 // Allow navigating back to completed steps
-                if (currentStep > st.num && currentStep !== 5) {
+                if (!pendingOrder && !isProcessing && currentStep > st.num && currentStep !== 5) {
                   setCurrentStep(st.num);
                 }
               }}
@@ -1208,13 +1256,28 @@ function CheckoutPage({ cart, updateQty, remove, onOrderComplete, user }) {
           </div>
           <div className="checkout-layout">
             <form className="checkout-card" onSubmit={handlePaymentSubmit}>
-              <h2>Cash on delivery</h2>
-              <p className="subtitle">Pay when your order arrives.</p>
+              <fieldset className="checkout-payment-options" disabled={isProcessing || !!pendingOrder}>
+                <legend>Payment method</legend>
+                <label className="checkout-payment-option">
+                  <input type="radio" name="payment-method" checked={paymentMethod === "Cash on Delivery"}
+                    onChange={() => setPaymentMethod("Cash on Delivery")} />
+                  <Truck size={20} aria-hidden="true" />
+                  <span><strong>Cash on Delivery</strong><small>Pay when your order arrives</small></span>
+                </label>
+                <label className="checkout-payment-option">
+                  <input type="radio" name="payment-method" checked={paymentMethod === "Razorpay"}
+                    disabled={!razorpayAvailable} onChange={() => setPaymentMethod("Razorpay")} />
+                  <CreditCard size={20} aria-hidden="true" />
+                  <span><strong>Razorpay</strong><small>{razorpayAvailable ? "UPI, cards and net banking" : "Currently unavailable"}</small></span>
+                </label>
+              </fieldset>
+              {pendingOrder && <p className="subtitle">You can also resume this payment from <Link to="/orders">My Orders</Link>.</p>}
               {checkoutError && <p className="form-message error" role="alert">{checkoutError}</p>}
               <div style={{ display: "flex", gap: 14, marginTop: 24 }}>
                 <button
                   type="button"
                   className="outline-button"
+                  disabled={isProcessing || !!pendingOrder}
                   onClick={() => setCurrentStep(3)}
                 >
                   <ArrowLeft size={16} /> Back to Summary
@@ -1226,7 +1289,7 @@ function CheckoutPage({ cart, updateQty, remove, onOrderComplete, user }) {
                   style={{ flex: 1 }}
                   data-testid="place-order-button"
                 >
-                  {isProcessing ? "Placing order…" : "Place order"} <ArrowUpRight size={17} />
+                  {isProcessing ? "Processing…" : pendingOrder ? "Resume payment" : paymentMethod === "Razorpay" ? "Pay with Razorpay" : "Place order"} <ArrowUpRight size={17} />
                 </button>
               </div>
             </form>
@@ -1385,7 +1448,21 @@ function WishlistPage({ wishlist, onCart, onWish }) {
 // ─────────────────────────────────────────────────────────────
 // 9. MyOrdersPage Component
 // ─────────────────────────────────────────────────────────────
-function MyOrdersPage({ orders }) {
+function MyOrdersPage({ orders, user, onOrderComplete }) {
+  const [paying, setPaying] = useState(null);
+  const [paymentError, setPaymentError] = useState("");
+  async function resumePayment(order) {
+    setPaying(order.id);
+    setPaymentError("");
+    try {
+      onOrderComplete(await payRazorpay(order.id, user));
+    } catch (error) {
+      setPaymentError(error.message);
+    } finally {
+      setPaying(null);
+    }
+  }
+
   const getStatusClass = (status) => {
     switch (status) {
       case "Order Placed": return "status-order-placed";
@@ -1412,6 +1489,7 @@ function MyOrdersPage({ orders }) {
         <p className="eyebrow dark-eyebrow">ACCOUNT / ORDERS</p>
         <h1>My Orders</h1>
       </div>
+      {paymentError && <p className="form-message error" role="alert">{paymentError}</p>}
 
       {!orders.length ? (
         <div className="empty-state">
@@ -1448,7 +1526,7 @@ function MyOrdersPage({ orders }) {
                 </div>
 
                 {/* Visual Order Progress Tracker */}
-                {!isCancelled && (
+                {!isCancelled && !awaitingRazorpay(ord) && (
                   <div className="order-timeline">
                     {timelineSteps.map((step, idx) => {
                       const isCompleted = currentStepIdx >= idx;
@@ -1506,6 +1584,12 @@ function MyOrdersPage({ orders }) {
                     <span style={{ fontSize: 11, color: "#78857c" }}>
                       Payment: <b>{ord.paymentMethod}</b> ({ord.paymentStatus})
                     </span>
+                    {awaitingRazorpay(ord) && (
+                      <button className="outline-button" type="button" disabled={!!paying}
+                        onClick={() => resumePayment(ord)}>
+                        {paying === ord.id ? "Checking payment…" : "Resume payment"}
+                      </button>
+                    )}
                     {ord.deliveryAddress?.city && (
                       <span style={{ fontSize: 11, color: "#78857c", marginLeft: 16 }}>
                         Delivering to: {ord.deliveryAddress.city}
@@ -1642,12 +1726,51 @@ function AdminPage({ products, orders, customers, user, profile, onLogout, onRen
     setShowAddModal(true);
   };
 
+  const sections = [
+    { id: "overview", label: "Overview", icon: LayoutDashboard },
+    { id: "products", label: "Products", icon: Package },
+    { id: "categories", label: "Categories", icon: Tags },
+    { id: "orders", label: "Orders", icon: ShoppingBag },
+    { id: "customers", label: "Customers", icon: Users },
+    { id: "profile", label: "Profile", icon: User }
+  ];
+  const paidRevenue = orders.filter(order => order.paymentStatus === "Paid" && order.status !== "Cancelled")
+    .reduce((sum, order) => sum + order.total, 0);
+  const pendingPayments = orders.filter(awaitingRazorpay).length;
+  const metrics = [
+    { label: "Paid revenue", value: money(paidRevenue), icon: Wallet },
+    { label: "Orders", value: orders.length.toLocaleString("en-IN"), icon: ShoppingBag },
+    { label: "Active products", value: products.length.toLocaleString("en-IN"), icon: Package },
+    { label: "Customers", value: customers.length.toLocaleString("en-IN"), icon: Users }
+  ];
+
   return (
-    <main className="simple-page admin-shell">
+    <main className="admin-shell">
+      <div className="admin-topbar">
+        <span className="admin-identity"><span className="brand-mark" aria-hidden="true"><span /></span> SHOPORA <small>Admin</small></span>
+        <div className="admin-account">
+          <span aria-hidden="true">{user.name.trim().charAt(0).toUpperCase()}</span>
+          <strong>{user.name}</strong>
+        </div>
+      </div>
+      <div className="admin-workspace">
+      <nav className="admin-tabs" aria-label="Admin navigation">
+        {sections.map(({ id, label, icon: Icon }) => (
+          <button key={id} type="button" className={`admin-tab ${activeTab === id ? "active" : ""}`}
+            aria-current={activeTab === id ? "page" : undefined} onClick={() => setActiveTab(id)}>
+            <Icon size={18} aria-hidden="true" /><span>{label}</span>
+          </button>
+        ))}
+        <button type="button" className="admin-tab admin-logout" onClick={onLogout}>
+          <LogOut size={18} aria-hidden="true" /><span>Log out</span>
+        </button>
+      </nav>
+
+      <div className="admin-content">
       <div className="admin-header">
         <div>
-          <p className="eyebrow dark-eyebrow">ADMINISTRATOR SUITE</p>
-          <h1>SHOPORA Admin</h1>
+          <h1>{sections.find(section => section.id === activeTab).label}</h1>
+          {activeTab === "overview" && <p>Welcome back, {user.name}.</p>}
         </div>
         {activeTab === "products" && (
           <button
@@ -1676,22 +1799,39 @@ function AdminPage({ products, orders, customers, user, profile, onLogout, onRen
         )}
       </div>
 
-      <div className="admin-workspace">
-      <nav className="admin-tabs" aria-label="Admin navigation">
-        {["overview", "products", "categories", "orders", "customers", "profile"].map(tab => (
-          <button key={tab} className={`admin-tab ${activeTab === tab ? "active" : ""}`}
-            onClick={() => setActiveTab(tab)}>{tab}</button>
-        ))}
-        <button className="admin-tab" onClick={onLogout}>Log out</button>
-      </nav>
-
-      <div className="admin-content">
       {activeTab === "overview" && (
-        <section className="summary-card">
-          <h2>Welcome, {user.name}</h2>
-          <p>Customers: {customers.length}</p><p>Products: {products.length}</p><p>Orders: {orders.length}</p>
-          <p>Recorded paid revenue: {money(orders.filter(order => order.paymentStatus === "Paid" && order.status !== "Cancelled").reduce((sum, order) => sum + order.total, 0))}</p>
-        </section>
+        <>
+          <div className="admin-metrics">
+            {metrics.map(({ label, value, icon: Icon }) => (
+              <section key={label} className="admin-metric">
+                <span className="admin-metric-icon"><Icon size={19} aria-hidden="true" /></span>
+                <h2>{label}</h2>
+                <strong>{value}</strong>
+              </section>
+            ))}
+          </div>
+          {pendingPayments > 0 && (
+            <div className="admin-payment-notice">
+              <Clock3 size={18} aria-hidden="true" />
+              <span>{pendingPayments} {pendingPayments === 1 ? "order is" : "orders are"} awaiting Razorpay payment.</span>
+              <button type="button" onClick={() => setActiveTab("orders")}>View orders</button>
+            </div>
+          )}
+          <section className="admin-recent">
+            <header><h2>Recent orders</h2><button type="button" onClick={() => setActiveTab("orders")}>All orders <ArrowRight size={15} /></button></header>
+            {orders.length === 0 ? <p className="admin-recent-empty">No orders yet.</p> : (
+              <ul>
+                {orders.slice(0, 5).map(order => (
+                  <li key={order.id}>
+                    <div><strong>{order.customer.name}</strong><small>{order.id}</small></div>
+                    <span className={`admin-status ${order.paymentStatus === "Paid" ? "paid" : ""}`}>{order.status}</span>
+                    <b>{money(order.total)}</b>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </>
       )}
       {activeTab === "categories" && (
         <form className="checkout-form checkout-card" onSubmit={async event => {
@@ -1849,6 +1989,8 @@ function AdminPage({ products, orders, customers, user, profile, onLogout, onRen
                   <td>
                     <select
                       value={ord.status}
+                      aria-label={`Order status for ${ord.id}`}
+                      disabled={awaitingRazorpay(ord)}
                       onChange={(e) => onUpdateOrderStatus(ord.id, { status: e.target.value })}
                       style={{
                         padding: "6px 10px",
@@ -1860,6 +2002,7 @@ function AdminPage({ products, orders, customers, user, profile, onLogout, onRen
                         color: "var(--forest)"
                       }}
                     >
+                      {awaitingRazorpay(ord) && <option value="Awaiting payment">Awaiting payment</option>}
                       <option value="Order Placed">Order Placed</option>
                       <option value="Processing">Processing</option>
                       <option value="Shipped">Shipped</option>
@@ -2146,26 +2289,17 @@ function StoreApp({ user, admin = false, onSignIn }) {
     onSignIn(null);
     navigate(loginPath, { state: { passwordResetSuccess: "Password updated. Sign in again." }, replace: true });
   };
-  const cartKey = `shopora.cart.${user.id}`;
-  const wishlistKey = `shopora.wishlist.${user.id}`;
-  function restore(key) {
-    try {
-      const items = JSON.parse(sessionStorage.getItem(key));
-      return Array.isArray(items) ? items : [];
-    } catch { return []; }
-  }
+  const shoppingQueue = useRef(Promise.resolve());
+  const shoppingPath = "/api/customer/shopping-list";
   const [products, setProducts] = useState([]);
   const [orders, setOrders] = useState([]);
   const [customers, setCustomers] = useState([]);
-  const [cart, setCart] = useState(() => restore(cartKey));
-  const [wishlist, setWishlist] = useState(() => restore(wishlistKey));
+  const [cart, setCart] = useState([]);
+  const [wishlist, setWishlist] = useState([]);
   const [toast, setToast] = useState("");
   const [loadError, setLoadError] = useState("");
   const [busy, setBusy] = useState(true);
   const [search, setSearch] = useState("");
-
-  useEffect(() => { sessionStorage.setItem(cartKey, JSON.stringify(cart)); }, [cart, cartKey]);
-  useEffect(() => { sessionStorage.setItem(wishlistKey, JSON.stringify(wishlist)); }, [wishlist, wishlistKey]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -2173,11 +2307,14 @@ function StoreApp({ user, admin = false, onSignIn }) {
     Promise.all([
       api("/api/products", request),
       api(admin ? "/api/admin/orders" : "/api/orders", request),
-      admin ? api("/api/admin/customers", request) : Promise.resolve({ items: [] })
-    ]).then(([catalog, history, accounts]) => {
+      admin ? api("/api/admin/customers", request) : Promise.resolve({ items: [] }),
+      admin ? Promise.resolve({ cart: [], wishlist: [] }) : api(shoppingPath, request)
+    ]).then(([catalog, history, accounts, shopping]) => {
       setProducts(catalog.items);
       setOrders(history.items);
       setCustomers(accounts.items);
+      setCart(shopping.cart);
+      setWishlist(shopping.wishlist);
       setBusy(false);
     }).catch(error => {
       if (!controller.signal.aborted) {
@@ -2188,58 +2325,41 @@ function StoreApp({ user, admin = false, onSignIn }) {
     return () => controller.abort();
   }, [admin]);
 
-  // Cart actions
-  const addCart = (product, quantity = 1, size = product.sizes ? product.sizes[0] : "M", color = product.color || "Standard", buyNow = false) => {
-    setCart((current) => {
-      const found = current.find(
-        (i) => i.id === product.id && i.size === size && i.color === color
-      );
-      if (found) {
-        return current.map((i) =>
-          i === found ? { ...i, quantity: i.quantity + quantity } : i
-        );
+  function queueShopping(update, onSuccess) {
+    shoppingQueue.current = shoppingQueue.current.then(async () => {
+      const result = await mutate(shoppingPath, update ? "PATCH" : "GET", update);
+      if (result) {
+        setCart(result.cart);
+        setWishlist(result.wishlist);
+        onSuccess?.();
       }
-      return [...current, { ...product, quantity, size, color }];
+    });
+    return shoppingQueue.current;
+  }
+
+  const addCart = (product, quantity = 1, size = product.sizes?.[0] || "M", _color, buyNow = false) =>
+    queueShopping({ action: "ADD", productId: product.id, quantity, size }, () => {
+      setToast(`${product.name} added to bag`);
+      setTimeout(() => setToast(""), 2200);
+      if (buyNow) navigate("/checkout");
     });
 
-    setToast(`${product.name} added to bag`);
-    setTimeout(() => setToast(""), 2200);
+  const updateQty = (item, delta) => queueShopping({
+    action: delta > 0 ? "ADD" : "DECREASE", productId: item.id, size: item.size
+  });
 
-    if (buyNow) {
-      navigate("/checkout");
-    }
-  };
+  const remove = item => queueShopping({ action: "REMOVE", productId: item.id, size: item.size });
 
-  const updateQty = (item, delta) => {
-    setCart((current) =>
-      current
-        .map((i) =>
-          i.id === item.id && i.size === item.size && i.color === item.color
-            ? { ...i, quantity: Math.max(1, i.quantity + delta) }
-            : i
-        )
-    );
-  };
+  const wish = product => queueShopping({
+    action: wishlist.some(item => item.id === product.id) ? "UNSAVE" : "SAVE", productId: product.id
+  });
 
-  const remove = (item) => {
-    setCart((current) =>
-      current.filter(
-        (i) => !(i.id === item.id && i.size === item.size && i.color === item.color)
-      )
-    );
-  };
+  const saveOrder = newOrder => setOrders(previous => [newOrder, ...previous.filter(order => order.id !== newOrder.id)]);
 
-  const wish = (product) => {
-    setWishlist((current) =>
-      current.some((i) => i.id === product.id)
-        ? current.filter((i) => i.id !== product.id)
-        : [...current, product]
-    );
-  };
-
-  const handleOrderComplete = (newOrder) => {
-    setOrders((prev) => [newOrder, ...prev]);
+  const handleOrderComplete = newOrder => {
+    saveOrder(newOrder);
     setCart([]);
+    queueShopping();
   };
 
   async function mutate(path, method, body) {
@@ -2372,6 +2492,7 @@ function StoreApp({ user, admin = false, onSignIn }) {
               cart={cart}
               updateQty={updateQty}
               remove={remove}
+              onOrderSaved={saveOrder}
               onOrderComplete={handleOrderComplete}
             />
           }
@@ -2384,6 +2505,7 @@ function StoreApp({ user, admin = false, onSignIn }) {
               cart={cart}
               updateQty={updateQty}
               remove={remove}
+              onOrderSaved={saveOrder}
               onOrderComplete={handleOrderComplete}
             />
           }
@@ -2400,7 +2522,7 @@ function StoreApp({ user, admin = false, onSignIn }) {
         />
         <Route
           path="/orders"
-          element={<MyOrdersPage orders={orders} />}
+          element={<MyOrdersPage orders={orders} user={user} onOrderComplete={handleOrderComplete} />}
         />
         <Route path="/profile" element={<ProfilePage user={user} onUpdateProfile={updateProfile} onLogout={logout} onPasswordChanged={passwordChanged} />} />
         <Route
@@ -2448,25 +2570,33 @@ function AppRoutes() {
     };
   }, []);
 
+  const acceptSession = nextUser => {
+    setError("");
+    setUser(nextUser);
+  };
+
   if (loading) return <p className="simple-page" role="status">Checking session…</p>;
-  if (error) return <p className="simple-page" role="alert">{error} <button onClick={() => window.location.reload()}>Retry</button></p>;
+
 
   return (
+    <>
+    {error && <p className="simple-page form-message error" role="alert">SHOPORA could not reach the session service. <button onClick={() => window.location.reload()}>Retry</button></p>}
     <Routes>
       <Route path="/" element={<Navigate to={user?.role === "ROLE_ADMIN" ? "/admin" : user ? "/shop" : "/login"} replace />} />
-      <Route path="/login" element={user?.role === "ROLE_CUSTOMER" ? <Navigate to="/shop" replace /> : <LoginPage key="customer" onSignIn={setUser} />} />
-      <Route path="/admin/login" element={user?.role === "ROLE_ADMIN" ? <Navigate to="/admin" replace /> : <LoginPage admin key="admin" onSignIn={setUser} />} />
+      <Route path="/login" element={user?.role === "ROLE_CUSTOMER" ? <Navigate to="/shop" replace /> : <LoginPage key="customer" onSignIn={acceptSession} />} />
+      <Route path="/admin/login" element={user?.role === "ROLE_ADMIN" ? <Navigate to="/admin" replace /> : <LoginPage admin key="admin" onSignIn={acceptSession} />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/verify-otp" element={<VerifyOtpPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
-      <Route path="/create-account" element={<CreateAccountPage onSignIn={setUser} />} />
+      <Route path="/create-account" element={<CreateAccountPage onSignIn={acceptSession} />} />
       <Route path="/admin/*" element={user?.role === "ROLE_ADMIN"
-        ? <StoreApp admin key={user.id} user={user} onSignIn={setUser} />
+        ? <StoreApp admin key={user.id} user={user} onSignIn={acceptSession} />
         : <Navigate to={user ? "/shop" : "/admin/login"} replace />} />
       <Route path="*" element={user?.role === "ROLE_CUSTOMER"
-        ? <StoreApp key={user.id} user={user} onSignIn={setUser} />
+        ? <StoreApp key={user.id} user={user} onSignIn={acceptSession} />
         : <Navigate to={user ? "/admin" : "/login"} replace />} />
     </Routes>
+    </>
   );
 }
 
