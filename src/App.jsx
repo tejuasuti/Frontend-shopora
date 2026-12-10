@@ -211,7 +211,7 @@ function LoginPage({ admin = false, onSignIn }) {
             </h2>
 
           </div>
-          <form onSubmit={submit} noValidate data-testid="login-form">
+          <form className="sign-in-form" onSubmit={submit} noValidate data-testid="login-form">
             <label className="field-label" htmlFor="email">
               Email address
             </label>
@@ -245,6 +245,7 @@ function LoginPage({ admin = false, onSignIn }) {
                 type="button"
                 className="icon-button"
                 onClick={() => setShow(!show)}
+                aria-label={show ? "Hide password" : "Show password"}
                 data-testid="password-visibility-toggle"
               >
                 {show ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -985,8 +986,8 @@ function CheckoutPage({ cart, updateQty, remove, onOrderSaved, onOrderComplete, 
           <div className="page-title">
             <h1>Delivery Address</h1>
           </div>
-          <div className="checkout-layout">
-            <form className="checkout-card" onSubmit={handleAddressSubmit}>
+          <div className="checkout-layout delivery-address-layout">
+            <form className="checkout-card delivery-address-form" onSubmit={handleAddressSubmit}>
               <h2>Shipping details</h2>
               <p className="subtitle">Enter the address where you want your order delivered.</p>
 
@@ -1004,7 +1005,7 @@ function CheckoutPage({ cart, updateQty, remove, onOrderSaved, onOrderComplete, 
                   </div>
                   <div>
                     <label className="field-label" htmlFor="checkout-mobile">Mobile Number *</label>
-                    <input id="checkout-mobile" autoComplete="tel" inputMode="tel"
+                    <input id="checkout-mobile" type="tel" autoComplete="tel"
                       required
                       placeholder="10-digit Mobile Number"
                       value={address.mobile}
@@ -1056,19 +1057,18 @@ function CheckoutPage({ cart, updateQty, remove, onOrderSaved, onOrderComplete, 
                   />
                 </div>
 
-                <div style={{ marginTop: 10 }}>
+                <div className="delivery-address-save">
                   <label className="remember">
                     <input
                       type="checkbox"
                       checked={address.saveAddress}
                       onChange={(e) => setAddress({ ...address, saveAddress: e.target.checked })}
                     />
-                    <span className="checkbox-mark" />
                     Save this delivery address for future orders
                   </label>
                 </div>
 
-                <div className="checkout-actions">
+                <div className="checkout-actions delivery-address-actions">
                   <button
                     type="button"
                     className="outline-button"

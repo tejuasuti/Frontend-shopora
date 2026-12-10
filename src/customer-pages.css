@@ -1,15 +1,15 @@
-[data-testid="create-account-page"] .form-heading {
+:is([data-testid="create-account-page"], [data-testid="login-page"]) .form-heading {
   margin-block: clamp(30px, 5vh, 56px) 24px;
 }
 
-[data-testid="register-form"] .input-wrap {
+:is(.sign-in-form, [data-testid="register-form"]) .input-wrap {
   gap: 12px;
   height: 52px;
   border-radius: 10px;
   color: #53675b;
 }
 
-[data-testid="register-form"] .input-wrap input {
+:is(.sign-in-form, [data-testid="register-form"]) .input-wrap input {
   flex: 1;
   min-width: 0;
   height: 100%;
@@ -21,31 +21,31 @@
   font-size: 16px;
 }
 
-[data-testid="register-form"] .input-wrap input:focus-visible {
+:is(.sign-in-form, [data-testid="register-form"]) .input-wrap input:focus-visible {
   outline: none;
 }
 
-[data-testid="register-form"] .input-wrap input:autofill {
+:is(.sign-in-form, [data-testid="register-form"]) .input-wrap input:autofill {
   box-shadow: 0 0 0 60px #fff inset;
   caret-color: var(--charcoal);
 }
 
-[data-testid="register-form"] .input-wrap input::placeholder {
+:is(.sign-in-form, [data-testid="register-form"]) .input-wrap input::placeholder {
   color: #69756e;
 }
 
-[data-testid="register-form"] .input-wrap svg {
+:is(.sign-in-form, [data-testid="register-form"]) .input-wrap svg {
   flex-shrink: 0;
 }
 
-[data-testid="register-form"] .icon-button {
+:is(.sign-in-form, [data-testid="register-form"]) .icon-button {
   width: 36px;
   height: 36px;
   margin-right: -7px;
   border-radius: 8px;
 }
 
-[data-testid="register-form"] .icon-button:hover {
+:is(.sign-in-form, [data-testid="register-form"]) .icon-button:hover {
   background: var(--sage);
 }
 
@@ -55,7 +55,7 @@
   line-height: 1.5;
 }
 
-[data-testid="register-form"] .primary-button {
+:is(.sign-in-form, [data-testid="register-form"]) .primary-button {
   margin-top: 6px;
   border-radius: 10px;
 }
@@ -262,7 +262,70 @@
   border-radius: 14px;
 }
 
-:is([data-testid="register-form"], .customer-profile, .favorites-page, .bag-page)
+.checkout-step-container .delivery-address-layout {
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+}
+
+.delivery-address-form .checkout-form {
+  gap: 18px;
+}
+
+.delivery-address-form .form-two {
+  gap: 16px;
+}
+
+.delivery-address-form .field-label {
+  display: block;
+  margin: 0 0 6px;
+  color: #34443b;
+  font-size: 13px;
+}
+
+.checkout-step-container .delivery-address-form input:not([type="checkbox"]) {
+  width: 100%;
+  min-width: 0;
+  min-height: 50px;
+  border-radius: 9px;
+  font-size: 16px;
+}
+
+.delivery-address-form input::placeholder {
+  color: #69756e;
+}
+
+.delivery-address-save {
+  padding: 12px 14px;
+  border-radius: 9px;
+  background: #eef4ed;
+}
+
+.delivery-address-save .remember {
+  color: #34443b;
+  font-size: 13px;
+}
+
+.delivery-address-save .remember input {
+  position: static;
+  flex: none;
+  width: 17px;
+  height: 17px;
+  opacity: 1;
+  accent-color: var(--forest);
+}
+
+.delivery-address-form .delivery-address-actions {
+  margin-top: 2px;
+}
+
+.delivery-address-layout .checkout-item {
+  gap: 12px;
+}
+
+.delivery-address-layout .checkout-item b {
+  white-space: nowrap;
+}
+
+:is(.sign-in-form, [data-testid="register-form"], .customer-profile, .favorites-page, .bag-page)
   :is(a, button, .profile-form input):focus-visible {
   outline: 2px solid var(--forest);
   outline-offset: 2px;
@@ -270,6 +333,7 @@
 
 @media (max-width: 720px) {
   .profile-forms,
+  .checkout-step-container .delivery-address-layout,
   .checkout-step-container.bag-page .cart-layout {
     grid-template-columns: minmax(0, 1fr);
   }
