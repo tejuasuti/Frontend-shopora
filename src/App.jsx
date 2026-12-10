@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useState } from "react";
-import { BrowserRouter, Link, Route, Routes, useLocation, useNavigate, useParams } from "react-router-dom";
+import React, { useEffect, useState } from "react";
+import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useNavigate, useParams } from "react-router-dom";
 import axios from "axios";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -11,7 +11,6 @@ import {
   Eye,
   EyeOff,
   Heart,
-  Home,
   LockKeyhole,
   Mail,
   Menu,
@@ -23,16 +22,9 @@ import {
   Trash2,
   User,
   X,
-  CreditCard,
-  Truck,
-  ShieldCheck,
   Upload,
   Edit2,
-  Package,
-  Layers,
-  SlidersHorizontal,
-  RefreshCw,
-  QrCode
+  Package
 } from "lucide-react";
 import {
   CreateAccountPage,
@@ -55,95 +47,7 @@ const images = {
   tan: "https://images.unsplash.com/photo-1654463313125-20ac01f54613?crop=entropy&cs=srgb&fm=jpg&q=85&w=900",
 };
 
-const initialDefaultProducts = [
-  // Men's Fashion
-  { id: "linen-overshirt", name: "The Linen Overshirt", brand: "AUREL", category: "Men", price: 2499, original: 3999, rating: 4.8, image: images.tan, color: "Sand", sizes: ["S", "M", "L", "XL"], stock: 35, description: "Crafted from breathable pure European linen with relaxed collar and horn-tone buttons. Designed for casual layering in warm weather." },
-  { id: "city-denim", name: "City Denim Set", brand: "FORM", category: "Men", price: 2199, original: 3299, rating: 4.6, image: images.black, color: "Charcoal", sizes: ["S", "M", "L", "XL", "XXL"], stock: 28, description: "Heavyweight washed cotton denim jacket with twin chest pockets and matched straight cut." },
-  { id: "weekend-shirt", name: "Weekend Shirt", brand: "FORM", category: "Men", price: 1799, original: 2799, rating: 4.4, image: "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?auto=compress&cs=tinysrgb&w=900", color: "Terracotta", sizes: ["S", "M", "L", "XL"], stock: 40, description: "Textured casual cotton twill shirt with garment-dyed finish. Soft hand-feel and easy regular fit." },
-  { id: "tailored-blazer-men", name: "Italian Wool Blend Blazer", brand: "AUREL", category: "Men", price: 5499, original: 8999, rating: 4.9, image: "https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=compress&cs=tinysrgb&w=900", color: "Navy", sizes: ["38", "40", "42", "44"], stock: 15, description: "Sharp deconstructed blazer crafted from wool blend with notched lapels and dual back vents." },
-  { id: "pleated-trouser-men", name: "Pleated Relaxed Trousers", brand: "STUDIO", category: "Men", price: 2299, original: 3499, rating: 4.7, image: "https://images.unsplash.com/photo-1479064555552-3ef4979f8908?auto=compress&cs=tinysrgb&w=900", color: "Olive", sizes: ["30", "32", "34", "36"], stock: 25, description: "Contemporary double-pleated trousers with clean front taper and concealed hook closure." },
-  { id: "knit-polo-men", name: "Merino Knit Polo", brand: "AUREL", category: "Men", price: 1999, original: 2999, rating: 4.5, image: "https://images.unsplash.com/photo-1624378439575-d8705ad7ae80?auto=compress&cs=tinysrgb&w=900", color: "Taupe", sizes: ["S", "M", "L", "XL"], stock: 20, description: "Ultra-fine gauge knit polo shirt with ribbed trims and open collar for smart-casual dressing." },
 
-  // Women's Fashion
-  { id: "olive-midi", name: "Olive Column Dress", brand: "NOMA", category: "Women", price: 3299, original: 4999, rating: 4.7, image: images.studio, color: "Olive", sizes: ["S", "M", "L"], stock: 22, description: "Sleek column silhouette with clean square neckline and subtle back slit. Made from midweight drape fabric." },
-  { id: "soft-knit", name: "Soft Knit Co-ord", brand: "MUSE", category: "Women", price: 2899, original: 4499, rating: 4.9, image: images.white, color: "Ivory", sizes: ["S", "M", "L", "XL"], stock: 30, description: "Two-piece cozy knit pairing featuring a slouchy mock-neck jumper and wide-leg knit bottoms." },
-  { id: "green-edit", name: "The Green Edit Silk Maxi", brand: "NOMA", category: "Women", price: 3899, original: 5999, rating: 4.8, image: images.woman, color: "Forest", sizes: ["S", "M", "L"], stock: 18, description: "Flowing fluid maxi dress with gathered waist detail and draped sleeves in rich jewel forest tone." },
-  { id: "floral-wrap-dress", name: "Botanical Floral Wrap Dress", brand: "MUSE", category: "Women", price: 2699, original: 4199, rating: 4.7, image: "https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?auto=compress&cs=tinysrgb&w=900", color: "Rose", sizes: ["XS", "S", "M", "L"], stock: 24, description: "Romantic wrap dress in hand-drawn botanical print with tie-side waist and flutter hemline." },
-  { id: "satin-slip-dress", name: "Champagne Satin Slip Dress", brand: "NOMA", category: "Women", price: 3499, original: 5299, rating: 4.8, image: "https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=compress&cs=tinysrgb&w=900", color: "Champagne", sizes: ["S", "M", "L"], stock: 16, description: "Bias-cut satin slip dress that hugs natural contours. Features delicate spaghetti straps and cowl neckline." },
-  { id: "linen-trench-women", name: "Oversized Linen Trench", brand: "AUREL", category: "Women", price: 4299, original: 6499, rating: 4.9, image: "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=compress&cs=tinysrgb&w=900", color: "Camel", sizes: ["S", "M", "L"], stock: 12, description: "Dramatic lightweight trench coat crafted from unlined heavy linen with storm flap and storm collar." },
-
-  // Footwear
-  { id: "forest-runner", name: "Forest Runner Sneakers", brand: "FORM", category: "Footwear", price: 2799, original: 3999, rating: 4.7, image: "https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=compress&cs=tinysrgb&w=900", color: "Forest", sizes: ["6", "7", "8", "9", "10", "11"], stock: 35, description: "Engineered mesh running sneaker with sculpted shock-absorbent midsole and gum rubber tread." },
-  { id: "leather-loafers", name: "Classic Penny Loafers", brand: "OBJECTS", category: "Footwear", price: 3899, original: 5999, rating: 4.8, image: "https://images.unsplash.com/photo-1614252235316-8c857d38b5f4?auto=compress&cs=tinysrgb&w=900", color: "Cognac", sizes: ["7", "8", "9", "10", "11"], stock: 20, description: "Hand-stitched full grain Italian leather penny loafers with stacked leather heel and cushioned insole." },
-  { id: "strappy-heels", name: "Minimalist Block Heels", brand: "MUSE", category: "Footwear", price: 3199, original: 4799, rating: 4.6, image: "https://images.unsplash.com/photo-1543163521-1bf539c55dd2?auto=compress&cs=tinysrgb&w=900", color: "Alabaster", sizes: ["5", "6", "7", "8", "9"], stock: 25, description: "Square-toe sandals with slender tubular straps and cushioned 2.5-inch architectural block heel." },
-  { id: "chelsea-boots", name: "Heritage Chelsea Boots", brand: "FORM", category: "Footwear", price: 4499, original: 6999, rating: 4.9, image: "https://images.unsplash.com/photo-1638247025967-b4e38f787b76?auto=compress&cs=tinysrgb&w=900", color: "Black", sizes: ["7", "8", "9", "10", "11"], stock: 18, description: "Supple waxed leather Chelsea boots with elasticated side gussets and lugged commuter outsole." },
-  { id: "canvas-low-top", name: "Vintage Canvas Low-Top", brand: "OBJECTS", category: "Footwear", price: 1899, original: 2699, rating: 4.5, image: "https://images.unsplash.com/photo-1525966222134-fcfa99b8ae77?auto=compress&cs=tinysrgb&w=900", color: "Off-White", sizes: ["6", "7", "8", "9", "10"], stock: 45, description: "Durable cotton canvas sneakers with vulcanized rubber foxing and cushioned ortholite footbed." },
-
-  // Kids' Collection
-  { id: "everyday-set", name: "Everyday Ease Set", brand: "MUSE", category: "Kids", price: 1299, original: 1899, rating: 4.6, image: "https://images.unsplash.com/photo-1519457431-44ccd64a579b?auto=compress&cs=tinysrgb&w=900", color: "Cream", sizes: ["2-3Y", "4-5Y", "6-7Y", "8-9Y"], stock: 30, description: "Ultra-soft waffle knit organic cotton sweatshirt and matching drawstring joggers for all-day play." },
-  { id: "kids-denim-jacket", name: "Junior Denim Trucker Jacket", brand: "FORM", category: "Kids", price: 1699, original: 2499, rating: 4.8, image: "https://images.unsplash.com/photo-1503919545889-aef636e10ad4?auto=compress&cs=tinysrgb&w=900", color: "Washed Blue", sizes: ["3-4Y", "5-6Y", "7-8Y", "9-10Y"], stock: 25, description: "Durable pure cotton denim jacket with brass snap buttons and cozy relaxed fit." },
-  { id: "kids-party-dress", name: "Girls Embroidered Party Dress", brand: "MUSE", category: "Kids", price: 1899, original: 2999, rating: 4.9, image: "https://images.unsplash.com/photo-1622290291468-a28f7a7dc6a8?auto=compress&cs=tinysrgb&w=900", color: "Blush Pink", sizes: ["2-3Y", "4-5Y", "6-7Y", "8-9Y"], stock: 22, description: "Tiered tulle frock with delicate floral embroidery on bodice and satin ribbon waist sash." },
-  { id: "kids-linen-shirt", name: "Boys Resort Collar Linen Shirt", brand: "AUREL", category: "Kids", price: 1199, original: 1799, rating: 4.5, image: "https://images.unsplash.com/photo-1519238263530-99bdd11df2ea?auto=compress&cs=tinysrgb&w=900", color: "Sage", sizes: ["3-4Y", "5-6Y", "7-8Y", "9-10Y"], stock: 28, description: "Breathable linen-cotton blend shirt with camp collar and lightweight mother-of-pearl buttons." },
-
-  // Accessories
-  { id: "daily-tote", name: "Daily Carry Tote", brand: "OBJECTS", category: "Accessories", price: 1599, original: 2499, rating: 4.5, image: images.hero, color: "Forest", sizes: ["One size"], stock: 40, description: "Structured heavy canvas tote with genuine leather handles, interior padded laptop divider, and magnetic closure." },
-  { id: "minimal-leather-watch", name: "Chronometer 40mm Minimal Watch", brand: "OBJECTS", category: "Accessories", price: 4999, original: 7999, rating: 4.9, image: "https://images.unsplash.com/photo-1524805444758-089113d48a6d?auto=compress&cs=tinysrgb&w=900", color: "Silver / Tan", sizes: ["One size"], stock: 15, description: "Surgical grade 316L stainless steel case with sapphire crystal glass and interchangeable vegetable-tanned leather band." },
-  { id: "sunglasses-aviator", name: "Handmade Acetate Sunglasses", brand: "FORM", category: "Accessories", price: 2899, original: 4299, rating: 4.7, image: "https://images.unsplash.com/photo-1511499767150-a48a237f0083?auto=compress&cs=tinysrgb&w=900", color: "Tortoise", sizes: ["One size"], stock: 25, description: "Custom Italian acetate frame fitted with polarized UV400 lenses and 5-barrel German hinges." }
-];
-
-const initialDefaultOrders = [
-  {
-    id: "SHP-240821",
-    customer: { name: "Alex Morgan", email: "alex.morgan@email.com", phone: "+91 98765 43210" },
-    deliveryAddress: {
-      fullName: "Alex Morgan",
-      mobile: "+91 98765 43210",
-      address: "Flat 402, Green Glen Residency, Outer Ring Road",
-      city: "Bengaluru",
-      state: "Karnataka",
-      pincode: "560103"
-    },
-    items: [
-      { id: "linen-overshirt", name: "The Linen Overshirt", brand: "AUREL", price: 2499, quantity: 1, size: "L", color: "Sand", image: images.tan },
-      { id: "daily-tote", name: "Daily Carry Tote", brand: "OBJECTS", price: 1599, quantity: 1, size: "One size", color: "Forest", image: images.hero }
-    ],
-    subtotal: 4098,
-    deliveryCharge: 0,
-    discount: 0,
-    total: 4098,
-    paymentMethod: "UPI",
-    paymentStatus: "Paid",
-    status: "Delivered",
-    createdAt: "2026-08-21T10:30:00.000Z"
-  },
-  {
-    id: "SHP-241105",
-    customer: { name: "Alex Morgan", email: "alex.morgan@email.com", phone: "+91 98765 43210" },
-    deliveryAddress: {
-      fullName: "Alex Morgan",
-      mobile: "+91 98765 43210",
-      address: "Flat 402, Green Glen Residency, Outer Ring Road",
-      city: "Bengaluru",
-      state: "Karnataka",
-      pincode: "560103"
-    },
-    items: [
-      { id: "olive-midi", name: "Olive Column Dress", brand: "NOMA", price: 3299, quantity: 1, size: "M", color: "Olive", image: images.studio }
-    ],
-    subtotal: 3299,
-    deliveryCharge: 0,
-    discount: 0,
-    total: 3299,
-    paymentMethod: "Credit Card",
-    paymentStatus: "Paid",
-    status: "Shipped",
-    createdAt: "2026-11-05T14:15:00.000Z"
-  }
-];
-
-// ─────────────────────────────────────────────────────────────
-// Shared Utility Functions & Components
-// ─────────────────────────────────────────────────────────────
 function BrandMark() {
   return (
     <span className="brand-mark" aria-hidden="true">
@@ -163,41 +67,37 @@ function Logo() {
 
 const money = (value) => `₹${Number(value || 0).toLocaleString("en-IN")}`;
 
-// Helper to normalize category name matching (handles "Men" / "Men's Fashion", etc.)
-const normalizeCategory = (cat) => {
-  if (!cat) return "";
-  const lower = cat.toLowerCase();
-  if (lower.includes("men") && !lower.includes("women")) return "Men";
-  if (lower.includes("women")) return "Women";
-  if (lower.includes("kid")) return "Kids";
-  if (lower.includes("footwear") || lower.includes("shoe")) return "Footwear";
-  if (lower.includes("access")) return "Accessories";
-  return cat;
+const categoryTitles = {
+  Men: "Men's Fashion", Women: "Women's Fashion", Kids: "Kids' Collection",
+  Footwear: "Footwear", Accessories: "Accessories"
 };
 
-// Auth session helpers
-const getActiveSessionUser = () => {
+function categoryNames(products) {
+  return [...new Set(products.map(product => product.category).filter(Boolean))]
+    .sort((first, second) => first.localeCompare(second));
+}
+
+const categoryLabel = category => Object.hasOwn(categoryTitles, category) ? categoryTitles[category] : category;
+const categoryPath = category => `/category/${encodeURIComponent(category)}`;
+
+async function api(path, options) {
+  const response = await fetch(path, options);
+  const data = response.status === 204 ? null : await response.json();
+  if (!response.ok) throw new Error(data?.error || "Request failed. Please try again.");
+  return data;
+}
+
+async function signOut(onSignIn, navigate, destination) {
   try {
-    const raw =
-      localStorage.getItem("shopora_user_session") ||
-      sessionStorage.getItem("shopora_user_session");
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
+    await api("/api/auth/logout", { method: "POST" });
+    onSignIn(null);
+    navigate(destination, { replace: true });
+  } catch (error) {
+    window.alert(error.message);
   }
-};
+}
 
-const clearAuthSession = () => {
-  localStorage.removeItem("shopora_token");
-  localStorage.removeItem("shopora_user_session");
-  sessionStorage.removeItem("shopora_token");
-  sessionStorage.removeItem("shopora_user_session");
-};
-
-// ─────────────────────────────────────────────────────────────
-// 1. LoginPage Component (EXACT ORIGINAL DESIGN & VISUALS)
-// ─────────────────────────────────────────────────────────────
-function LoginPage() {
+function LoginPage({ admin = false, onSignIn }) {
   const navigate = useNavigate();
   const location = useLocation();
   const [email, setEmail] = useState("");
@@ -211,25 +111,20 @@ function LoginPage() {
   const submit = async (e) => {
     e.preventDefault();
     const normalizedEmail = email.trim().toLowerCase();
-    if (!normalizedEmail || !password) {
-      setError("Please enter both your email and password.");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail) || !password) {
+      setError("Enter a valid email address and password.");
       return;
     }
     setError("");
     setLoading(true);
     try {
-      const { data } = await axios.post("/api/auth/login", {
+      const { data } = await axios.post(admin ? "/api/auth/admin/login" : "/api/auth/login", {
         email: normalizedEmail,
-        password
+        password,
+        rememberMe: remember
       });
-      const userObj = data.user || { email: normalizedEmail };
-      clearAuthSession();
-      const storage = remember ? localStorage : sessionStorage;
-      if (data.token) {
-        storage.setItem("shopora_token", data.token);
-      }
-      storage.setItem("shopora_user_session", JSON.stringify(userObj));
-      navigate("/shop");
+      onSignIn(data.user);
+      navigate(admin ? "/admin" : "/shop", { replace: true });
     } catch (err) {
       const msg =
         err.response?.data?.error ||
@@ -284,15 +179,15 @@ function LoginPage() {
         <div className="form-inner">
           <Logo />
           <div className="form-heading">
-            <p className="eyebrow dark-eyebrow">MEMBER ACCESS</p>
+            <p className="eyebrow dark-eyebrow">{admin ? "ADMIN ACCESS" : "CUSTOMER ACCESS"}</p>
             <h2>
-              Welcome back<span>!</span>
+              {admin ? "Admin sign in" : "Customer sign in"}
             </h2>
-            <p>Sign in to continue your shopping journey.</p>
+
           </div>
           <form onSubmit={submit} noValidate data-testid="login-form">
             <label className="field-label" htmlFor="email">
-              Email Address or Username
+              Email address
             </label>
             <div className="input-wrap">
               <Mail size={17} />
@@ -301,7 +196,9 @@ function LoginPage() {
                 data-testid="email-input"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="Enter your email or username"
+                placeholder="Enter your email address"
+                type="email"
+                autoComplete="username"
               />
             </div>
             <label className="field-label" htmlFor="password">
@@ -311,6 +208,7 @@ function LoginPage() {
               <LockKeyhole size={17} />
               <input
                 id="password"
+                autoComplete="current-password"
                 data-testid="password-input"
                 type={show ? "text" : "password"}
                 value={password}
@@ -355,22 +253,11 @@ function LoginPage() {
               {loading ? "Signing In..." : "Sign In"} <ArrowUpRight size={18} />
             </button>
           </form>
-          <div className="divider">
-            <span />OR CONTINUE WITH<span />
-          </div>
-          <Link to="/google-sign-in" className="google-button" data-testid="google-sign-in-button">
-            <span className="google-g">G</span>Continue with Google
-          </Link>
-          <p className="register-prompt">
-            Don&apos;t have an account?{" "}
-            <Link to="/create-account" data-testid="create-account-link">
-              Create Account
-            </Link>
-          </p>
-          <p className="legal-copy">
-            By continuing, you agree to our <a href="#terms">Terms</a> and{" "}
-            <a href="#privacy">Privacy Policy</a>.
-          </p>
+          {admin ? <p className="register-prompt"><Link to="/login">Customer sign in</Link></p> : (
+            <p className="register-prompt">
+              <Link to="/create-account">Create account</Link> · <Link to="/admin/login">Admin sign in</Link>
+            </p>
+          )}
         </div>
       </section>
     </main>
@@ -380,21 +267,20 @@ function LoginPage() {
 // ─────────────────────────────────────────────────────────────
 // 2. Store Navigation Component
 // ─────────────────────────────────────────────────────────────
-function StoreNav({ cartCount, wishlistCount, onSearch }) {
+function StoreNav({ cartCount, wishlistCount, onSearch, activeUser, onLogout, categories }) {
   const [menu, setMenu] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const [activeUser, setActiveUser] = useState(getActiveSessionUser);
   const navigate = useNavigate();
+
 
   const navLinks = (
     <>
       <Link to="/shop" data-testid="nav-home">Home</Link>
-      <Link to="/category/Men" data-testid="nav-men">Men's Fashion</Link>
-      <Link to="/category/Women" data-testid="nav-women">Women's Fashion</Link>
-      <Link to="/category/Kids" data-testid="nav-kids">Kids' Collection</Link>
-      <Link to="/category/Footwear" data-testid="nav-footwear">Footwear</Link>
-      <Link to="/category/Accessories" data-testid="nav-accessories">Accessories</Link>
+      {categories.slice(0, 5).map(category => (
+        <Link key={category} to={categoryPath(category)}>{categoryLabel(category)}</Link>
+      ))}
+      <Link to="/catalog">All products</Link>
     </>
   );
 
@@ -405,10 +291,12 @@ function StoreNav({ cartCount, wishlistCount, onSearch }) {
       <div className="search-box">
         <Search size={16} />
         <input
+          aria-label="Search products"
           value={query}
           onChange={(e) => {
             setQuery(e.target.value);
             onSearch(e.target.value);
+            if (e.target.value.trim()) navigate("/catalog", { replace: true });
           }}
           placeholder="Search the edit"
           data-testid="product-search-input"
@@ -428,7 +316,7 @@ function StoreNav({ cartCount, wishlistCount, onSearch }) {
             className="nav-icon"
             onClick={() => setMenu(!menu)}
             data-testid="profile-menu-button"
-            title="Account & Admin"
+            title="Account"
           >
             <User size={19} />
             <ChevronDown size={13} />
@@ -440,15 +328,8 @@ function StoreNav({ cartCount, wishlistCount, onSearch }) {
                   <span className="menu-account-name">{activeUser.name || activeUser.email}</span>
                   <Link to="/profile" data-testid="profile-link">My Profile</Link>
                   <Link to="/orders" data-testid="orders-link">My Orders</Link>
-                  <Link to="/admin" style={{ color: "var(--forest)", fontWeight: 700 }}>
-                    Admin Portal
-                  </Link>
                   <button
-                    onClick={() => {
-                      clearAuthSession();
-                      setActiveUser(null);
-                      navigate("/");
-                    }}
+                    onClick={onLogout}
                     data-testid="logout-button"
                   >
                     Log out
@@ -480,7 +361,6 @@ function StoreNav({ cartCount, wishlistCount, onSearch }) {
           <Link to="/wishlist">Wishlist ({wishlistCount})</Link>
           <Link to="/cart">Shopping bag ({cartCount})</Link>
           <Link to="/orders">My Orders</Link>
-          <Link to="/admin" style={{ fontWeight: "bold" }}>Admin Portal</Link>
         </nav>
       )}
     </header>
@@ -599,7 +479,7 @@ function HomePage({ products, onCart, onWish, wishlist, search }) {
             <em>perfect style.</em>
           </h1>
           <p>Fashion that matches your personality.</p>
-          <Link className="hero-button" to="/category/Women" data-testid="shop-now-button">
+          <Link className="hero-button" to="/catalog" data-testid="shop-now-button">
             Shop now <ArrowUpRight size={17} />
           </Link>
         </div>
@@ -622,24 +502,20 @@ function HomePage({ products, onCart, onWish, wishlist, search }) {
             <p className="eyebrow dark-eyebrow">FIND YOUR FREQUENCY</p>
             <h2>Shop by category</h2>
           </div>
-          <Link to="/category/Accessories">
+          <Link to="/catalog">
             View all <ArrowRight size={16} />
           </Link>
         </div>
         <div className="category-grid">
-          {[
-            { name: "Women", label: "Women's Fashion", cls: "tile-0" },
-            { name: "Men", label: "Men's Fashion", cls: "tile-1" },
-            { name: "Kids", label: "Kids' Collection", cls: "tile-2" },
-            { name: "Footwear", label: "Footwear", cls: "tile-3" },
-          ].map((cat) => (
+          {categoryNames(products).slice(0, 4).map((category, index) => (
+
             <Link
-              to={`/category/${cat.name}`}
-              className={`category-tile ${cat.cls}`}
-              key={cat.name}
-              data-testid={`category-${cat.name.toLowerCase()}-tile`}
+              to={categoryPath(category)}
+              className={`category-tile tile-${index}`}
+              key={category}
+              data-testid={`category-${category.toLowerCase()}-tile`}
             >
-              <span>{cat.label}</span>
+              <span>{categoryLabel(category)}</span>
               <ArrowUpRight size={18} />
             </Link>
           ))}
@@ -667,7 +543,7 @@ function HomePage({ products, onCart, onWish, wishlist, search }) {
           Enjoy complimentary delivery on your first order.<br />
           Use code <strong>FIRSTEDIT</strong>
         </p>
-        <Link to="/category/Women" data-testid="offer-shop-button">
+        <Link to="/catalog" data-testid="offer-shop-button">
           Shop the offer <ArrowRight size={17} />
         </Link>
       </section>
@@ -687,30 +563,23 @@ function HomePage({ products, onCart, onWish, wishlist, search }) {
 // ─────────────────────────────────────────────────────────────
 // 5. ListingPage Component
 // ─────────────────────────────────────────────────────────────
-function ListingPage({ products, onCart, onWish, wishlist }) {
+function ListingPage({ products, onCart, onWish, wishlist, search = "" }) {
   const { category } = useParams();
   const [sort, setSort] = useState("Popular");
-  const normalizedRequested = normalizeCategory(category);
-
-  const list = useMemo(() => {
-    let output = products.filter(
-      (p) => normalizeCategory(p.category) === normalizedRequested
-    );
-    if (sort === "Price: Low to High") output = [...output].sort((a, b) => a.price - b.price);
-    if (sort === "Price: High to Low") output = [...output].sort((a, b) => b.price - a.price);
-    if (sort === "Rating") output = [...output].sort((a, b) => (b.rating || 0) - (a.rating || 0));
-    return output;
-  }, [category, products, sort, normalizedRequested]);
-
-  const categoryTitles = {
-    Men: "Men's Fashion",
-    Women: "Women's Fashion",
-    Kids: "Kids' Collection",
-    Footwear: "Footwear",
-    Accessories: "Accessories"
-  };
-
-  const displayName = categoryTitles[normalizedRequested] || category;
+  const [subcategory, setSubcategory] = useState("");
+  const catalog = products.filter(product => !category || product.category.toLowerCase() === category.toLowerCase());
+  const subcategories = [...new Set(catalog.map(product => product.subcategory).filter(Boolean))].sort();
+  const currentSubcategory = subcategories.includes(subcategory) ? subcategory : "";
+  const query = search.trim().toLowerCase();
+  const list = catalog.filter(product => {
+    const searchable = [product.name, product.brand, product.category, product.subcategory, product.color]
+      .filter(Boolean).join(" ").toLowerCase();
+    return (!currentSubcategory || product.subcategory === currentSubcategory) && searchable.includes(query);
+  });
+  if (sort === "Price: Low to High") list.sort((a, b) => a.price - b.price);
+  if (sort === "Price: High to Low") list.sort((a, b) => b.price - a.price);
+  if (sort === "Rating") list.sort((a, b) => (b.rating || 0) - (a.rating || 0));
+  const displayName = categoryLabel(category) || "All products";
 
   return (
     <main className="listing-page">
@@ -719,21 +588,25 @@ function ListingPage({ products, onCart, onWish, wishlist }) {
           <p className="eyebrow dark-eyebrow">SHOPORA / CATEGORY</p>
           <h1>{displayName}</h1>
           <p>Carefully selected dresses and pieces tailored for modern everyday living.</p>
-          
+
           {/* Category Filter Pills */}
           <div className="category-pills">
-            {["Men", "Women", "Kids", "Footwear", "Accessories"].map((cat) => (
+            {categoryNames(products).map((cat) => (
               <Link
                 key={cat}
-                to={`/category/${cat}`}
-                className={`category-pill ${normalizeCategory(cat) === normalizedRequested ? "active" : ""}`}
+                to={categoryPath(cat)}
+                className={`category-pill ${cat === category ? "active" : ""}`}
               >
-                {categoryTitles[cat] || cat}
+                {categoryLabel(cat)}
               </Link>
             ))}
           </div>
         </div>
         <div className="listing-tools">
+          <select aria-label="Subcategory" value={currentSubcategory} onChange={event => setSubcategory(event.target.value)}>
+            <option value="">All subcategories</option>
+            {subcategories.map(value => <option key={value}>{value}</option>)}
+          </select>
           <select
             value={sort}
             onChange={(e) => setSort(e.target.value)}
@@ -762,7 +635,7 @@ function ListingPage({ products, onCart, onWish, wishlist }) {
 // ─────────────────────────────────────────────────────────────
 function ProductPage({ products, onCart, onWish, wishlist }) {
   const { id } = useParams();
-  const product = products.find((p) => p.id === id) || products[0];
+  const product = products.find((p) => p.id === id);
   const [size, setSize] = useState(product?.sizes ? product.sizes[0] : "M");
   const [qty, setQty] = useState(1);
   const [color, setColor] = useState(product?.color || "Standard");
@@ -904,40 +777,21 @@ function ProductPage({ products, onCart, onWish, wishlist }) {
 // ─────────────────────────────────────────────────────────────
 // 7. Full 5-Step Checkout Process
 // ─────────────────────────────────────────────────────────────
-function CheckoutPage({ cart, updateQty, remove, onOrderComplete }) {
-  const navigate = useNavigate();
+function CheckoutPage({ cart, updateQty, remove, onOrderComplete, user }) {
   // 1: Cart, 2: Address, 3: Summary, 4: Payment, 5: Confirmation
   const [currentStep, setCurrentStep] = useState(1);
 
-  // Address state
+  const addressKey = `shopora.address.${user.id}`;
   const [address, setAddress] = useState(() => {
-    const saved = localStorage.getItem("shopora_saved_address");
-    if (saved) {
-      try { return JSON.parse(saved); } catch (e) {}
-    }
-    return {
-      fullName: "Alex Morgan",
-      mobile: "+91 98765 43210",
-      houseAddress: "Flat 402, Green Glen Residency, Outer Ring Road",
-      city: "Bengaluru",
-      state: "Karnataka",
-      pincode: "560103",
-      saveAddress: true
-    };
+    try {
+      const saved = sessionStorage.getItem(addressKey);
+      if (saved) return JSON.parse(saved);
+    } catch { /* Storage may be unavailable. */ }
+    return { fullName: user.name, mobile: user.phone || "", houseAddress: "",
+      city: "", state: "", pincode: "", saveAddress: false };
   });
-
-  // Payment state
-  const [paymentMethod, setPaymentMethod] = useState("upi");
-  const [upiId, setUpiId] = useState("alex@okaxis");
-  const [showQrCode, setShowQrCode] = useState(false);
-  const [cardData, setCardData] = useState({
-    cardNumber: "4532 •••• •••• 8821",
-    holderName: "Alex Morgan",
-    expiry: "09/28",
-    cvv: "•••"
-  });
-  const [netBank, setNetBank] = useState("HDFC");
   const [isProcessing, setIsProcessing] = useState(false);
+  const [checkoutError, setCheckoutError] = useState("");
 
   // Confirmed order state
   const [confirmedOrder, setConfirmedOrder] = useState(null);
@@ -952,7 +806,7 @@ function CheckoutPage({ cart, updateQty, remove, onOrderComplete }) {
   const handleAddressSubmit = (e) => {
     e.preventDefault();
     if (address.saveAddress) {
-      localStorage.setItem("shopora_saved_address", JSON.stringify(address));
+      sessionStorage.setItem(addressKey, JSON.stringify(address));
     }
     setCurrentStep(3); // Proceed to Order Summary
   };
@@ -962,78 +816,29 @@ function CheckoutPage({ cart, updateQty, remove, onOrderComplete }) {
     e.preventDefault();
     setIsProcessing(true);
 
-    const orderPayload = {
-      customer: {
-        name: address.fullName,
-        email: "alex.morgan@email.com",
-        phone: address.mobile
-      },
-      deliveryAddress: {
-        fullName: address.fullName,
-        mobile: address.mobile,
-        address: address.houseAddress,
-        city: address.city,
-        state: address.state,
-        pincode: address.pincode
-      },
-      items: cart.map((i) => ({
-        id: i.id,
-        name: i.name,
-        brand: i.brand,
-        price: i.price,
-        quantity: i.quantity,
-        size: i.size || "M",
-        color: i.color || "Standard",
-        image: i.image
-      })),
-      subtotal,
-      deliveryCharge,
-      discount,
-      total: totalAmount,
-      paymentMethod:
-        paymentMethod === "cod"
-          ? "Cash on Delivery"
-          : paymentMethod === "upi"
-          ? "UPI"
-          : paymentMethod === "debit"
-          ? "Debit Card"
-          : paymentMethod === "credit"
-          ? "Credit Card"
-          : "Net Banking",
-      paymentStatus: paymentMethod === "cod" ? "Pending COD" : "Paid",
-      status: "Order Placed"
-    };
-
+    setCheckoutError("");
     try {
-      const res = await fetch("/api/orders", {
+      const { order } = await api("/api/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(orderPayload)
+        body: JSON.stringify({
+          deliveryAddress: { fullName: address.fullName, mobile: address.mobile, address: address.houseAddress,
+            city: address.city, state: address.state, pincode: address.pincode },
+          items: cart.map(({ id, quantity, size }) => ({ id, quantity, size: size || "M" })),
+          paymentMethod: "Cash on Delivery"
+        })
       });
-      const data = await res.json();
-      const finalOrder = data.order || { id: `SHP-${Date.now().toString().slice(-6)}`, ...orderPayload };
-      setConfirmedOrder(finalOrder);
-      onOrderComplete(finalOrder);
-      setIsProcessing(false);
-      setCurrentStep(5); // Proceed to Order Confirmation
-    } catch (err) {
-      // Local fallback
-      const fallbackOrder = { id: `SHP-${Date.now().toString().slice(-6)}`, ...orderPayload, createdAt: new Date().toISOString() };
-      setConfirmedOrder(fallbackOrder);
-      onOrderComplete(fallbackOrder);
-      setIsProcessing(false);
+      setConfirmedOrder(order);
+      onOrderComplete(order);
       setCurrentStep(5);
+    } catch (error) {
+      setCheckoutError(error.message);
+    } finally {
+      setIsProcessing(false);
     }
   };
 
-  // Step names
-  const steps = [
-    { num: 1, title: "Shopping Cart" },
-    { num: 2, title: "Delivery Address" },
-    { num: 3, title: "Order Summary" },
-    { num: 4, title: "Payment" },
-    { num: 5, title: "Confirmation" }
-  ];
+  const steps = ["Bag", "Address", "Summary", "Payment", "Confirmation"].map((title, index) => ({ title, num: index + 1 }));
 
   return (
     <main className="simple-page checkout-step-container">
@@ -1403,215 +1208,9 @@ function CheckoutPage({ cart, updateQty, remove, onOrderComplete }) {
           </div>
           <div className="checkout-layout">
             <form className="checkout-card" onSubmit={handlePaymentSubmit}>
-              <div className="sandbox-badge">
-                <ShieldCheck size={16} />
-                <span>SECURE TEST GATEWAY ACTIVE · SANDBOX ENVIRONMENT</span>
-              </div>
-
-              <h2>Select How You'd Like to Pay</h2>
-              <p className="subtitle">All transactions are processed in test sandbox mode. No real card details are stored.</p>
-
-              <div className="payment-tabs">
-                {/* 1. Cash on Delivery */}
-                <label className={`payment-method-row ${paymentMethod === "cod" ? "selected" : ""}`}>
-                  <input
-                    type="radio"
-                    name="payment"
-                    checked={paymentMethod === "cod"}
-                    onChange={() => setPaymentMethod("cod")}
-                  />
-                  <div>
-                    <strong style={{ display: "block", fontSize: 13 }}>Cash on Delivery (COD)</strong>
-                    <span style={{ fontSize: 11, color: "#78857c" }}>Pay in cash upon doorstep delivery</span>
-                  </div>
-                </label>
-
-                {/* 2. UPI */}
-                <label className={`payment-method-row ${paymentMethod === "upi" ? "selected" : ""}`}>
-                  <input
-                    type="radio"
-                    name="payment"
-                    checked={paymentMethod === "upi"}
-                    onChange={() => setPaymentMethod("upi")}
-                  />
-                  <div>
-                    <strong style={{ display: "block", fontSize: 13 }}>UPI (Google Pay / PhonePe / Paytm / BHIM)</strong>
-                    <span style={{ fontSize: 11, color: "#78857c" }}>Instant zero-fee payment via Virtual Payment Address or QR</span>
-                  </div>
-                </label>
-                {paymentMethod === "upi" && (
-                  <div className="payment-method-details">
-                    <label className="field-label">Enter UPI ID</label>
-                    <div style={{ display: "flex", gap: 10 }}>
-                      <input
-                        style={{ flex: 1, padding: "10px 14px", border: "1px solid #c9d2cc", fontSize: 13 }}
-                        value={upiId}
-                        onChange={(e) => setUpiId(e.target.value)}
-                        placeholder="yourname@okaxis"
-                        required
-                      />
-                      <button
-                        type="button"
-                        className="outline-button"
-                        style={{ padding: "8px 16px" }}
-                        onClick={() => setShowQrCode(!showQrCode)}
-                      >
-                        <QrCode size={16} /> {showQrCode ? "Hide QR" : "Show QR Code"}
-                      </button>
-                    </div>
-                    {showQrCode && (
-                      <div style={{ marginTop: 16, textAlign: "center", padding: 16, background: "#fff", border: "1px dashed #244b3c" }}>
-                        <p style={{ margin: "0 0 10px", fontSize: 12, fontWeight: 700 }}>Scan with any UPI App (Simulated)</p>
-                        <img
-                          src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=upi://pay?pa=shopora@axis&pn=ShoporaStore&am=100"
-                          alt="Test UPI QR Code"
-                          style={{ width: 140, height: 140, display: "block", margin: "0 auto" }}
-                        />
-                        <span style={{ fontSize: 10, color: "#6a766e", marginTop: 8, display: "block" }}>
-                          Demo QR Code for Sandbox Testing
-                        </span>
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {/* 3. Debit Card */}
-                <label className={`payment-method-row ${paymentMethod === "debit" ? "selected" : ""}`}>
-                  <input
-                    type="radio"
-                    name="payment"
-                    checked={paymentMethod === "debit"}
-                    onChange={() => setPaymentMethod("debit")}
-                  />
-                  <div>
-                    <strong style={{ display: "block", fontSize: 13 }}>Debit Card (Visa / Mastercard / RuPay)</strong>
-                    <span style={{ fontSize: 11, color: "#78857c" }}>Direct bank account deduction with secure 3D verification</span>
-                  </div>
-                </label>
-                {paymentMethod === "debit" && (
-                  <div className="payment-method-details">
-                    <p style={{ fontSize: 11, color: "var(--forest)", marginBottom: 12 }}>
-                      ℹ️ Test Mode: Dummy card numbers accepted. Details are validated in memory and never stored in database.
-                    </p>
-                    <div className="checkout-form">
-                      <div>
-                        <label className="field-label">Card Number</label>
-                        <input
-                          placeholder="4532 •••• •••• 8821"
-                          value={cardData.cardNumber}
-                          onChange={(e) => setCardData({ ...cardData, cardNumber: e.target.value })}
-                          required
-                        />
-                      </div>
-                      <div className="form-two">
-                        <div>
-                          <label className="field-label">Expiry Date</label>
-                          <input
-                            placeholder="MM/YY"
-                            value={cardData.expiry}
-                            onChange={(e) => setCardData({ ...cardData, expiry: e.target.value })}
-                            required
-                          />
-                        </div>
-                        <div>
-                          <label className="field-label">CVV</label>
-                          <input
-                            placeholder="•••"
-                            maxLength={4}
-                            value={cardData.cvv}
-                            onChange={(e) => setCardData({ ...cardData, cvv: e.target.value })}
-                            required
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {/* 4. Credit Card */}
-                <label className={`payment-method-row ${paymentMethod === "credit" ? "selected" : ""}`}>
-                  <input
-                    type="radio"
-                    name="payment"
-                    checked={paymentMethod === "credit"}
-                    onChange={() => setPaymentMethod("credit")}
-                  />
-                  <div>
-                    <strong style={{ display: "block", fontSize: 13 }}>Credit Card (Visa / Mastercard / Amex)</strong>
-                    <span style={{ fontSize: 11, color: "#78857c" }}>Secure sandbox payment with instant confirmation</span>
-                  </div>
-                </label>
-                {paymentMethod === "credit" && (
-                  <div className="payment-method-details">
-                    <p style={{ fontSize: 11, color: "var(--forest)", marginBottom: 12 }}>
-                      ℹ️ Test Mode: Online gateway sandbox. Do not enter real credit card numbers.
-                    </p>
-                    <div className="checkout-form">
-                      <div>
-                        <label className="field-label">Card Number</label>
-                        <input
-                          placeholder="4111 •••• •••• 1111"
-                          value={cardData.cardNumber}
-                          onChange={(e) => setCardData({ ...cardData, cardNumber: e.target.value })}
-                          required
-                        />
-                      </div>
-                      <div className="form-two">
-                        <div>
-                          <label className="field-label">Expiry Date</label>
-                          <input
-                            placeholder="MM/YY"
-                            value={cardData.expiry}
-                            onChange={(e) => setCardData({ ...cardData, expiry: e.target.value })}
-                            required
-                          />
-                        </div>
-                        <div>
-                          <label className="field-label">CVV</label>
-                          <input
-                            placeholder="•••"
-                            maxLength={4}
-                            value={cardData.cvv}
-                            onChange={(e) => setCardData({ ...cardData, cvv: e.target.value })}
-                            required
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {/* 5. Net Banking */}
-                <label className={`payment-method-row ${paymentMethod === "netbanking" ? "selected" : ""}`}>
-                  <input
-                    type="radio"
-                    name="payment"
-                    checked={paymentMethod === "netbanking"}
-                    onChange={() => setPaymentMethod("netbanking")}
-                  />
-                  <div>
-                    <strong style={{ display: "block", fontSize: 13 }}>Net Banking</strong>
-                    <span style={{ fontSize: 11, color: "#78857c" }}>All major Indian banks supported</span>
-                  </div>
-                </label>
-                {paymentMethod === "netbanking" && (
-                  <div className="payment-method-details">
-                    <label className="field-label">Select Your Bank</label>
-                    <select
-                      value={netBank}
-                      onChange={(e) => setNetBank(e.target.value)}
-                      style={{ width: "100%", height: 44, padding: "0 12px", border: "1px solid #c9d2cc", fontSize: 13 }}
-                    >
-                      <option value="HDFC">HDFC Bank</option>
-                      <option value="ICICI">ICICI Bank</option>
-                      <option value="SBI">State Bank of India</option>
-                      <option value="Axis">Axis Bank</option>
-                      <option value="Kotak">Kotak Mahindra Bank</option>
-                    </select>
-                  </div>
-                )}
-              </div>
-
+              <h2>Cash on delivery</h2>
+              <p className="subtitle">Pay when your order arrives.</p>
+              {checkoutError && <p className="form-message error" role="alert">{checkoutError}</p>}
               <div style={{ display: "flex", gap: 14, marginTop: 24 }}>
                 <button
                   type="button"
@@ -1627,7 +1226,7 @@ function CheckoutPage({ cart, updateQty, remove, onOrderComplete }) {
                   style={{ flex: 1 }}
                   data-testid="place-order-button"
                 >
-                  {isProcessing ? "Processing Secure Payment..." : `Pay ${money(totalAmount)} & Confirm Order`} <ArrowUpRight size={17} />
+                  {isProcessing ? "Placing order…" : "Place order"} <ArrowUpRight size={17} />
                 </button>
               </div>
             </form>
@@ -1836,7 +1435,7 @@ function MyOrdersPage({ orders }) {
                   <div>
                     <span className="order-id-badge">ORDER / {ord.id}</span>
                     <span className="order-date-text" style={{ marginLeft: 16 }}>
-                      Placed on: {new Date(ord.createdAt || Date.now()).toLocaleDateString("en-IN", {
+                      Placed on: {new Date(ord.createdAt).toLocaleDateString("en-IN", {
                         day: "numeric",
                         month: "short",
                         year: "numeric"
@@ -1932,8 +1531,10 @@ function MyOrdersPage({ orders }) {
 // ─────────────────────────────────────────────────────────────
 // 10. AdminPage Component (PRODUCT & ORDER MANAGEMENT)
 // ─────────────────────────────────────────────────────────────
-function AdminPage({ products, orders, onAddProduct, onUpdateProduct, onDeleteProduct, onUpdateOrderStatus }) {
-  const [activeTab, setActiveTab] = useState("products"); // 'products' or 'orders'
+function AdminPage({ products, orders, customers, user, profile, onLogout, onRenameCategory, onUpdateCustomer, onAddProduct, onUpdateProduct, onDeleteProduct, onUpdateOrderStatus }) {
+  const [activeTab, setActiveTab] = useState("overview");
+  const [editingCustomer, setEditingCustomer] = useState(null);
+  const [categoryFeedback, setCategoryFeedback] = useState("");
   const [showAddModal, setShowAddModal] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
 
@@ -1942,6 +1543,7 @@ function AdminPage({ products, orders, onAddProduct, onUpdateProduct, onDeletePr
     name: "",
     brand: "SHOPORA EDIT",
     category: "Women",
+      subcategory: "",
     price: "",
     original: "",
     color: "Sand",
@@ -1965,22 +1567,15 @@ function AdminPage({ products, orders, onAddProduct, onUpdateProduct, onDeletePr
       setUploadingImage(true);
 
       try {
-        const res = await fetch("/api/upload", {
+        const data = await api("/api/upload", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ filename: file.name, data: base64 })
+          body: JSON.stringify({ data: base64 })
         });
-        const data = await res.json();
-        if (data.url) {
-          const apiBase = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
-          const resolved = data.url.startsWith("/") && apiBase ? `${apiBase}${data.url}` : data.url;
-          setProductForm((prev) => ({ ...prev, image: resolved }));
-        } else {
-          setProductForm((prev) => ({ ...prev, image: base64 }));
-        }
-      } catch (err) {
-        // Fallback to storing base64 directly
-        setProductForm((prev) => ({ ...prev, image: base64 }));
+        setProductForm((prev) => ({ ...prev, image: data.url }));
+      } catch (error) {
+        setImagePreview(productForm.image);
+        window.alert(error.message);
       } finally {
         setUploadingImage(false);
       }
@@ -1988,7 +1583,7 @@ function AdminPage({ products, orders, onAddProduct, onUpdateProduct, onDeletePr
     reader.readAsDataURL(file);
   };
 
-  const handleSaveProduct = (e) => {
+  const handleSaveProduct = async (e) => {
     e.preventDefault();
     if (!productForm.name || !productForm.price) {
       alert("Please provide product name and price.");
@@ -1999,16 +1594,16 @@ function AdminPage({ products, orders, onAddProduct, onUpdateProduct, onDeletePr
       ...productForm,
       price: Number(productForm.price),
       original: productForm.original ? Number(productForm.original) : Math.round(Number(productForm.price) * 1.5),
-      stock: Number(productForm.stock || 20),
+      stock: Number(productForm.stock),
       sizes: productForm.sizes.split(",").map((s) => s.trim()).filter(Boolean),
       image: productForm.image || "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=compress&cs=tinysrgb&w=900"
     };
 
     if (editingProduct) {
-      onUpdateProduct(editingProduct.id, payload);
+      if (!await onUpdateProduct(editingProduct.id, payload)) return;
       setEditingProduct(null);
     } else {
-      onAddProduct(payload);
+      if (!await onAddProduct(payload)) return;
     }
 
     setShowAddModal(false);
@@ -2017,6 +1612,7 @@ function AdminPage({ products, orders, onAddProduct, onUpdateProduct, onDeletePr
       name: "",
       brand: "SHOPORA EDIT",
       category: "Women",
+      subcategory: "",
       price: "",
       original: "",
       color: "Sand",
@@ -2033,11 +1629,12 @@ function AdminPage({ products, orders, onAddProduct, onUpdateProduct, onDeletePr
       name: p.name,
       brand: p.brand,
       category: p.category,
+      subcategory: p.subcategory || "",
       price: p.price,
       original: p.original,
       color: p.color || "Standard",
       sizes: Array.isArray(p.sizes) ? p.sizes.join(", ") : "S, M, L, XL",
-      stock: p.stock || 20,
+      stock: p.stock ?? 0,
       description: p.description || "",
       image: p.image
     });
@@ -2050,7 +1647,7 @@ function AdminPage({ products, orders, onAddProduct, onUpdateProduct, onDeletePr
       <div className="admin-header">
         <div>
           <p className="eyebrow dark-eyebrow">ADMINISTRATOR SUITE</p>
-          <h1>Store Management</h1>
+          <h1>SHOPORA Admin</h1>
         </div>
         {activeTab === "products" && (
           <button
@@ -2062,6 +1659,7 @@ function AdminPage({ products, orders, onAddProduct, onUpdateProduct, onDeletePr
                 name: "",
                 brand: "SHOPORA EDIT",
                 category: "Women",
+      subcategory: "",
                 price: "",
                 original: "",
                 color: "Sand",
@@ -2078,22 +1676,60 @@ function AdminPage({ products, orders, onAddProduct, onUpdateProduct, onDeletePr
         )}
       </div>
 
-      <div className="admin-tabs">
-        <button
-          className={`admin-tab ${activeTab === "products" ? "active" : ""}`}
-          onClick={() => setActiveTab("products")}
-        >
-          Product Catalog ({products.length})
-        </button>
-        <button
-          className={`admin-tab ${activeTab === "orders" ? "active" : ""}`}
-          onClick={() => setActiveTab("orders")}
-        >
-          Customer Orders ({orders.length})
-        </button>
-      </div>
+      <div className="admin-workspace">
+      <nav className="admin-tabs" aria-label="Admin navigation">
+        {["overview", "products", "categories", "orders", "customers", "profile"].map(tab => (
+          <button key={tab} className={`admin-tab ${activeTab === tab ? "active" : ""}`}
+            onClick={() => setActiveTab(tab)}>{tab}</button>
+        ))}
+        <button className="admin-tab" onClick={onLogout}>Log out</button>
+      </nav>
 
-      {/* ─── TAB 1: PRODUCT MANAGEMENT ─── */}
+      <div className="admin-content">
+      {activeTab === "overview" && (
+        <section className="summary-card">
+          <h2>Welcome, {user.name}</h2>
+          <p>Customers: {customers.length}</p><p>Products: {products.length}</p><p>Orders: {orders.length}</p>
+          <p>Recorded paid revenue: {money(orders.filter(order => order.paymentStatus === "Paid" && order.status !== "Cancelled").reduce((sum, order) => sum + order.total, 0))}</p>
+        </section>
+      )}
+      {activeTab === "categories" && (
+        <form className="checkout-form checkout-card" onSubmit={async event => {
+          event.preventDefault();
+          const data = Object.fromEntries(new FormData(event.currentTarget));
+          setCategoryFeedback(await onRenameCategory(data) ? "Category updated." : "");
+        }}>
+          <h2>Rename or merge a category</h2>
+          <label>Category
+            <select name="from" required>
+              {categoryNames(products).map(category => <option key={category}>{category}</option>)}
+            </select>
+          </label>
+          <label>Destination name<input name="to" required maxLength={80} /></label>
+          <button className="primary-button" disabled={!products.length}>Save category</button>
+          {categoryFeedback && <p role="status">{categoryFeedback}</p>}
+        </form>
+      )}
+      {activeTab === "customers" && (
+        <div className="admin-table-wrap"><table className="admin-table">
+          <thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Phone</th><th scope="col">Actions</th></tr></thead>
+          <tbody>{customers.map(customer => <tr key={customer.id}>
+            <td>{customer.name}</td><td>{customer.email}</td><td>{customer.phone}</td>
+            <td><button className="admin-btn" onClick={() => setEditingCustomer(customer)}>Edit contact</button></td>
+          </tr>)}</tbody>
+        </table></div>
+      )}
+      {activeTab === "customers" && editingCustomer && (
+        <ContactForm key={editingCustomer.id} account={editingCustomer} onSave={async data => {
+          if (await onUpdateCustomer(editingCustomer.id, data)) {
+            setEditingCustomer(null);
+            return true;
+          }
+          return false;
+        }} />
+      )}
+      {activeTab === "profile" && profile}
+
       {activeTab === "products" && (
         <div className="admin-table-wrap">
           <table className="admin-table">
@@ -2190,7 +1826,7 @@ function AdminPage({ products, orders, onAddProduct, onUpdateProduct, onDeletePr
                     </div>
                   </td>
                   <td>
-                    {new Date(ord.createdAt || Date.now()).toLocaleDateString("en-IN", {
+                    {new Date(ord.createdAt).toLocaleDateString("en-IN", {
                       day: "numeric",
                       month: "short"
                     })}
@@ -2204,11 +1840,16 @@ function AdminPage({ products, orders, onAddProduct, onUpdateProduct, onDeletePr
                     <span style={{ display: "block", fontSize: 10, color: "var(--forest)" }}>
                       {ord.paymentStatus}
                     </span>
+                    {ord.status === "Delivered" && ord.paymentStatus === "Pending COD" && (
+                      <button className="admin-btn" onClick={() => onUpdateOrderStatus(ord.id, { recordPayment: true })}>
+                        Record payment
+                      </button>
+                    )}
                   </td>
                   <td>
                     <select
                       value={ord.status}
-                      onChange={(e) => onUpdateOrderStatus(ord.id, e.target.value)}
+                      onChange={(e) => onUpdateOrderStatus(ord.id, { status: e.target.value })}
                       style={{
                         padding: "6px 10px",
                         border: "1px solid #c9d2cc",
@@ -2261,12 +1902,12 @@ function AdminPage({ products, orders, onAddProduct, onUpdateProduct, onDeletePr
                     Click to select an image from your computer
                   </p>
                   <span style={{ fontSize: 11, color: "#8a968e" }}>
-                    Supports JPG, PNG, WEBP. Photo will be saved to store database.
+                    JPEG or PNG, up to 5 MB.
                   </span>
                   <input
                     id="file-upload-input"
                     type="file"
-                    accept="image/*"
+                    accept="image/jpeg,image/png"
                     style={{ display: "none" }}
                     onChange={handleFileUpload}
                   />
@@ -2288,6 +1929,12 @@ function AdminPage({ products, orders, onAddProduct, onUpdateProduct, onDeletePr
                     <span style={{ fontSize: 10, color: "#666" }}>Preview</span>
                   </div>
                 )}
+              </div>
+
+              <div>
+                <label className="field-label" htmlFor="product-subcategory">Subcategory</label>
+                <input id="product-subcategory" value={productForm.subcategory}
+                  onChange={event => setProductForm({ ...productForm, subcategory: event.target.value })} />
               </div>
 
               {/* Or enter Image URL */}
@@ -2325,18 +1972,13 @@ function AdminPage({ products, orders, onAddProduct, onUpdateProduct, onDeletePr
 
               <div className="form-two">
                 <div>
-                  <label className="field-label">Category *</label>
-                  <select
+                  <label className="field-label" htmlFor="product-category">Category *</label>
+                  <input id="product-category" list="product-categories" required maxLength={80}
                     value={productForm.category}
-                    onChange={(e) => setProductForm({ ...productForm, category: e.target.value })}
-                    style={{ width: "100%", height: 49, padding: "0 14px", border: "1px solid #d9dfda", fontSize: 13 }}
-                  >
-                    <option value="Women">Women's Fashion</option>
-                    <option value="Men">Men's Fashion</option>
-                    <option value="Footwear">Footwear</option>
-                    <option value="Kids">Kids' Collection</option>
-                    <option value="Accessories">Accessories</option>
-                  </select>
+                    onChange={event => setProductForm({ ...productForm, category: event.target.value })} />
+                  <datalist id="product-categories">
+                    {categoryNames(products).map(category => <option key={category} value={category} />)}
+                  </datalist>
                 </div>
                 <div>
                   <label className="field-label">Color</label>
@@ -2421,6 +2063,8 @@ function AdminPage({ products, orders, onAddProduct, onUpdateProduct, onDeletePr
           </div>
         </div>
       )}
+      </div>
+      </div>
     </main>
   );
 }
@@ -2428,170 +2072,121 @@ function AdminPage({ products, orders, onAddProduct, onUpdateProduct, onDeletePr
 // ─────────────────────────────────────────────────────────────
 // 11. ProfilePage Component (EXACT PROFILE DESIGN + NEW LINKS)
 // ─────────────────────────────────────────────────────────────
-function ProfilePage() {
-  const activeUser = getActiveSessionUser();
-  const displayName = activeUser?.name || "Alex Morgan";
-  const displayEmail = activeUser?.email || "alex.morgan@email.com";
-  const displayPhone = activeUser?.phone || "+91 98765 43210";
-  const initial = displayName.trim().charAt(0).toUpperCase() || "A";
+function ContactForm({ account, onSave }) {
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+  async function submit(event) {
+    event.preventDefault();
+    setSaving(true);
+    setSaved(false);
+    try {
+      setSaved(await onSave(Object.fromEntries(new FormData(event.currentTarget))));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <form className="checkout-card checkout-form" onSubmit={submit}>
+      <h2>Contact information</h2>
+      <label>Name<input required name="name" defaultValue={account.name} maxLength={120} /></label>
+      <label>Phone<input required type="tel" name="phone" defaultValue={account.phone || ""} /></label>
+      <button className="primary-button" disabled={saving}>Save contact</button>
+      {saved && <p role="status">Contact information updated.</p>}
+    </form>
+  );
+}
+
+function ProfilePage({ user, onUpdateProfile, onPasswordChanged, onLogout }) {
+  const [message, setMessage] = useState("");
+  const [saving, setSaving] = useState(false);
+  async function changePassword(event) {
+    event.preventDefault();
+    setMessage("");
+    setSaving(true);
+    try {
+      await api("/api/auth/change-password", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(Object.fromEntries(new FormData(event.currentTarget)))
+      });
+      onPasswordChanged();
+    } catch (error) {
+      setMessage(error.message);
+    } finally {
+      setSaving(false);
+    }
+  }
 
   return (
     <main className="simple-page">
-      <div className="page-title">
-        <p className="eyebrow dark-eyebrow">ACCOUNT / 01</p>
-        <h1>My profile</h1>
-      </div>
+      <h1>My profile</h1>
       <div className="profile-card">
-        <div className="avatar">{initial}</div>
-        <div>
-          <p className="product-brand">SHOPORA MEMBER</p>
-          <h2>{displayName}</h2>
-          <p>{displayEmail}</p>
-          <p>{displayPhone}</p>
-        </div>
-        <button className="outline-button" data-testid="edit-profile-button">
-          Edit profile <ArrowUpRight size={16} />
-        </button>
+        <div className="avatar">{user.name.charAt(0).toUpperCase()}</div>
+        <div><h2>{user.name}</h2><p>{user.email}</p><p>{user.phone}</p></div>
       </div>
-      <div className="profile-links">
-        <Link to="/orders" data-testid="profile-orders-link">
-          My orders <ArrowRight size={17} />
-        </Link>
-        <Link to="/admin">
-          Admin product & order management <ArrowRight size={17} />
-        </Link>
-        <Link to="/shop">
-          Delivery addresses <ArrowRight size={17} />
-        </Link>
-        <Link to="/" onClick={clearAuthSession} data-testid="profile-logout-link">
-          Log out <ArrowRight size={17} />
-        </Link>
-      </div>
+      <ContactForm account={user} onSave={onUpdateProfile} />
+      <form className="checkout-card checkout-form" onSubmit={changePassword}>
+        <h2>Change password</h2>
+        <label>Current password<input required type="password" name="currentPassword" autoComplete="current-password" /></label>
+        <label>New password<input required type="password" name="newPassword" autoComplete="new-password" /></label>
+        <label>Confirm new password<input required type="password" name="confirmPassword" autoComplete="new-password" /></label>
+        {message && <p role="alert">{message}</p>}
+        <button className="primary-button" disabled={saving}>Update password</button>
+      </form>
+      <button className="outline-button" onClick={onLogout}>Log out</button>
     </main>
   );
 }
 
-// ─────────────────────────────────────────────────────────────
-// 12. PlaceholderPage Component (for supporting auth pages)
-// ─────────────────────────────────────────────────────────────
-function PlaceholderPage({ type }) {
+function StoreApp({ user, admin = false, onSignIn }) {
   const navigate = useNavigate();
-  return (
-    <main className="placeholder-page" data-testid={`${type}-page`}>
-      <BrandMark />
-      <p className="eyebrow">SHOPORA / NEXT STEP</p>
-      <h1>{type === "create-account" ? "Make it yours." : "Reset your access."}</h1>
-      <p>This supporting flow is ready to connect to your account service.</p>
-      <button
-        className="primary-button"
-        onClick={() => navigate("/")}
-        data-testid="return-to-login-button"
-      >
-        Return to sign in <ArrowUpRight size={18} />
-      </button>
-    </main>
-  );
-}
-
-// ─────────────────────────────────────────────────────────────
-// 13. StoreApp Container (STATE & API SYNCHRONIZATION)
-// ─────────────────────────────────────────────────────────────
-function StoreApp() {
-  const navigate = useNavigate();
-
-  // Products state (persisted in localStorage + synced with backend API)
-  const [products, setProducts] = useState(() => {
-    const local = localStorage.getItem("shopora_products_catalog");
-    if (local) {
-      try {
-        const parsed = JSON.parse(local);
-        if (Array.isArray(parsed) && parsed.length) return parsed;
-      } catch (e) {}
-    }
-    return initialDefaultProducts;
-  });
-
-  // Orders state
-  const [orders, setOrders] = useState(() => {
-    const local = localStorage.getItem("shopora_customer_orders");
-    if (local) {
-      try {
-        const parsed = JSON.parse(local);
-        if (Array.isArray(parsed)) return parsed;
-      } catch (e) {}
-    }
-    return initialDefaultOrders;
-  });
-
-  // Cart state
-  const [cart, setCart] = useState(() => {
-    const local = localStorage.getItem("shopora_cart");
-    if (local) {
-      try {
-        const parsed = JSON.parse(local);
-        if (Array.isArray(parsed)) return parsed;
-      } catch (e) {}
-    }
-    return [];
-  });
-
-  // Wishlist state
-  const [wishlist, setWishlist] = useState(() => {
-    const local = localStorage.getItem("shopora_wishlist");
-    if (local) {
-      try {
-        const parsed = JSON.parse(local);
-        if (Array.isArray(parsed)) return parsed;
-      } catch (e) {}
-    }
-    return [];
-  });
-
+  const loginPath = admin ? "/admin/login" : "/login";
+  const logout = () => signOut(onSignIn, navigate, loginPath);
+  const passwordChanged = () => {
+    onSignIn(null);
+    navigate(loginPath, { state: { passwordResetSuccess: "Password updated. Sign in again." }, replace: true });
+  };
+  const cartKey = `shopora.cart.${user.id}`;
+  const wishlistKey = `shopora.wishlist.${user.id}`;
+  function restore(key) {
+    try {
+      const items = JSON.parse(sessionStorage.getItem(key));
+      return Array.isArray(items) ? items : [];
+    } catch { return []; }
+  }
+  const [products, setProducts] = useState([]);
+  const [orders, setOrders] = useState([]);
+  const [customers, setCustomers] = useState([]);
+  const [cart, setCart] = useState(() => restore(cartKey));
+  const [wishlist, setWishlist] = useState(() => restore(wishlistKey));
   const [toast, setToast] = useState("");
+  const [loadError, setLoadError] = useState("");
+  const [busy, setBusy] = useState(true);
   const [search, setSearch] = useState("");
 
-  // Persist cart
-  useEffect(() => {
-    localStorage.setItem("shopora_cart", JSON.stringify(cart));
-  }, [cart]);
+  useEffect(() => { sessionStorage.setItem(cartKey, JSON.stringify(cart)); }, [cart, cartKey]);
+  useEffect(() => { sessionStorage.setItem(wishlistKey, JSON.stringify(wishlist)); }, [wishlist, wishlistKey]);
 
-  // Persist wishlist
   useEffect(() => {
-    localStorage.setItem("shopora_wishlist", JSON.stringify(wishlist));
-  }, [wishlist]);
-
-  // Persist products
-  useEffect(() => {
-    localStorage.setItem("shopora_products_catalog", JSON.stringify(products));
-  }, [products]);
-
-  // Persist orders
-  useEffect(() => {
-    localStorage.setItem("shopora_customer_orders", JSON.stringify(orders));
-  }, [orders]);
-
-  // Sync products with backend on mount
-  useEffect(() => {
-    fetch("/api/products")
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.items && Array.isArray(data.items) && data.items.length) {
-          setProducts(data.items);
-        }
-      })
-      .catch(() => {
-        // Fallback silently to existing local storage
-      });
-
-    fetch("/api/orders")
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.items && Array.isArray(data.items) && data.items.length) {
-          setOrders(data.items);
-        }
-      })
-      .catch(() => {});
-  }, []);
+    const controller = new AbortController();
+    const request = { signal: controller.signal };
+    Promise.all([
+      api("/api/products", request),
+      api(admin ? "/api/admin/orders" : "/api/orders", request),
+      admin ? api("/api/admin/customers", request) : Promise.resolve({ items: [] })
+    ]).then(([catalog, history, accounts]) => {
+      setProducts(catalog.items);
+      setOrders(history.items);
+      setCustomers(accounts.items);
+      setBusy(false);
+    }).catch(error => {
+      if (!controller.signal.aborted) {
+        setLoadError(error.message);
+        setBusy(false);
+      }
+    });
+    return () => controller.abort();
+  }, [admin]);
 
   // Cart actions
   const addCart = (product, quantity = 1, size = product.sizes ? product.sizes[0] : "M", color = product.color || "Standard", buyNow = false) => {
@@ -2647,78 +2242,68 @@ function StoreApp() {
     setCart([]);
   };
 
-  // Admin handlers
-  const handleAddProduct = async (newProd) => {
+  async function mutate(path, method, body) {
     try {
-      const res = await fetch("/api/products", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(newProd)
+      return await api(path, {
+        method, headers: { "Content-Type": "application/json" },
+        body: body == null ? undefined : JSON.stringify(body)
       });
-      const data = await res.json();
-      const saved = data.item || { ...newProd, id: `prod-${Date.now()}` };
-      setProducts((prev) => [saved, ...prev]);
-      setToast(`"${newProd.name}" added to catalog`);
-      setTimeout(() => setToast(""), 2500);
-    } catch (e) {
-      const fallback = { ...newProd, id: `prod-${Date.now()}` };
-      setProducts((prev) => [fallback, ...prev]);
-      setToast(`"${newProd.name}" added to catalog`);
-      setTimeout(() => setToast(""), 2500);
+    } catch (error) {
+      setToast(error.message);
+      return null;
+    }
+  }
+
+  const handleAddProduct = async product => {
+    const data = await mutate("/api/products", "POST", product);
+    if (data) setProducts(previous => [data.item, ...previous]);
+    return Boolean(data);
+  };
+  const handleUpdateProduct = async (id, updates) => {
+    const data = await mutate(`/api/products/${encodeURIComponent(id)}`, "PUT", updates);
+    if (data) setProducts(previous => previous.map(product => product.id === id ? data.item : product));
+    return Boolean(data);
+  };
+  const handleDeleteProduct = async id => {
+    if (await mutate(`/api/products/${encodeURIComponent(id)}`, "DELETE")) {
+      setProducts(previous => previous.filter(product => product.id !== id));
     }
   };
-
-  const handleUpdateProduct = async (productId, updates) => {
-    try {
-      await fetch(`/api/products/${productId}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(updates)
-      });
-    } catch (e) {}
-
-    setProducts((prev) =>
-      prev.map((p) => (p.id === productId ? { ...p, ...updates } : p))
-    );
-    setToast("Product details updated");
-    setTimeout(() => setToast(""), 2000);
+  const handleUpdateOrderStatus = async (id, updates) => {
+    const data = await mutate(`/api/orders/${encodeURIComponent(id)}/status`, "PATCH", updates);
+    if (data) setOrders(previous => previous.map(order => order.id === id ? data.order : order));
   };
 
-  const handleDeleteProduct = async (productId) => {
-    try {
-      await fetch(`/api/products/${productId}`, { method: "DELETE" });
-    } catch (e) {}
-
-    setProducts((prev) => prev.filter((p) => p.id !== productId));
-    setToast("Product removed from catalog");
-    setTimeout(() => setToast(""), 2000);
+  const updateProfile = async updates => {
+    const data = await mutate("/api/auth/me", "PATCH", updates);
+    if (data) onSignIn(data.user);
+    return Boolean(data);
   };
-
-  const handleUpdateOrderStatus = async (orderId, newStatus) => {
-    try {
-      await fetch(`/api/orders/${orderId}/status`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status: newStatus })
-      });
-    } catch (e) {}
-
-    setOrders((prev) =>
-      prev.map((o) => (o.id === orderId ? { ...o, status: newStatus } : o))
-    );
-    setToast(`Order ${orderId} updated to ${newStatus}`);
-    setTimeout(() => setToast(""), 2000);
+  const updateCustomer = async (id, updates) => {
+    const data = await mutate(`/api/admin/customers/${encodeURIComponent(id)}`, "PATCH", updates);
+    if (data) setCustomers(previous => previous.map(customer => customer.id === id ? data.user : customer));
+    return Boolean(data);
+  };
+  const renameCategory = async updates => {
+    const data = await mutate("/api/admin/categories", "PATCH", updates);
+    if (data) setProducts(data.items);
+    return Boolean(data);
   };
 
   const totalCartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
 
   return (
     <>
-      <StoreNav
+      {!admin && <StoreNav
         cartCount={totalCartCount}
         wishlistCount={wishlist.length}
         onSearch={setSearch}
-      />
+        categories={categoryNames(products)}
+        activeUser={user}
+        onLogout={logout}
+      />}
+      {busy && <p className="simple-page" role="status">Loading…</p>}
+      {loadError && <p className="simple-page" role="alert">{loadError} <button onClick={() => window.location.reload()}>Retry</button></p>}
 
       <AnimatePresence>
         {toast && (
@@ -2734,7 +2319,13 @@ function StoreApp() {
         )}
       </AnimatePresence>
 
-      <Routes>
+      {!busy && !loadError && (admin ? (
+        <AdminPage products={products} orders={orders} customers={customers} user={user} onLogout={logout}
+          profile={<ProfilePage user={user} onUpdateProfile={updateProfile} onLogout={logout} onPasswordChanged={passwordChanged} />}
+          onAddProduct={handleAddProduct} onUpdateProduct={handleUpdateProduct}
+          onDeleteProduct={handleDeleteProduct} onUpdateOrderStatus={handleUpdateOrderStatus}
+          onRenameCategory={renameCategory} onUpdateCustomer={updateCustomer} />
+      ) : <Routes>
         <Route
           path="/shop"
           element={
@@ -2746,6 +2337,10 @@ function StoreApp() {
               search={search}
             />
           }
+        />
+        <Route
+          path="/catalog"
+          element={<ListingPage products={products} onCart={addCart} onWish={wish} wishlist={wishlist} search={search} />}
         />
         <Route
           path="/category/:category"
@@ -2773,6 +2368,7 @@ function StoreApp() {
           path="/cart"
           element={
             <CheckoutPage
+              user={user}
               cart={cart}
               updateQty={updateQty}
               remove={remove}
@@ -2784,6 +2380,7 @@ function StoreApp() {
           path="/checkout"
           element={
             <CheckoutPage
+              user={user}
               cart={cart}
               updateQty={updateQty}
               remove={remove}
@@ -2805,20 +2402,7 @@ function StoreApp() {
           path="/orders"
           element={<MyOrdersPage orders={orders} />}
         />
-        <Route
-          path="/admin"
-          element={
-            <AdminPage
-              products={products}
-              orders={orders}
-              onAddProduct={handleAddProduct}
-              onUpdateProduct={handleUpdateProduct}
-              onDeleteProduct={handleDeleteProduct}
-              onUpdateOrderStatus={handleUpdateOrderStatus}
-            />
-          }
-        />
-        <Route path="/profile" element={<ProfilePage />} />
+        <Route path="/profile" element={<ProfilePage user={user} onUpdateProfile={updateProfile} onLogout={logout} onPasswordChanged={passwordChanged} />} />
         <Route
           path="*"
           element={
@@ -2831,9 +2415,9 @@ function StoreApp() {
             />
           }
         />
-      </Routes>
+      </Routes>)}
 
-      <ShoppingAssistant onCart={addCart} />
+      {!admin && <ShoppingAssistant onCart={addCart} />}
     </>
   );
 }
@@ -2842,46 +2426,47 @@ function StoreApp() {
 // 14. Root App Routing
 // ─────────────────────────────────────────────────────────────
 function AppRoutes() {
-  const location = useLocation();
-  const store =
-    location.pathname.startsWith("/shop") ||
-    location.pathname.startsWith("/category") ||
-    location.pathname.startsWith("/product") ||
-    [
-      "/cart",
-      "/wishlist",
-      "/checkout",
-      "/profile",
-      "/orders",
-      "/admin",
-      "/order-success"
-    ].includes(location.pathname);
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    const controller = new AbortController();
+    const expire = () => setUser(null);
+    window.addEventListener("shopora-session-expired", expire);
+    fetch("/api/auth/me", { signal: controller.signal }).then(async response => {
+      if (response.status === 401) return;
+      if (!response.ok) throw new Error("Could not verify your session.");
+      setUser((await response.json()).user);
+    }).catch(error => {
+      if (!controller.signal.aborted) setError(error.message);
+    }).finally(() => {
+      if (!controller.signal.aborted) setLoading(false);
+    });
+    return () => {
+      controller.abort();
+      window.removeEventListener("shopora-session-expired", expire);
+    };
+  }, []);
+
+  if (loading) return <p className="simple-page" role="status">Checking session…</p>;
+  if (error) return <p className="simple-page" role="alert">{error} <button onClick={() => window.location.reload()}>Retry</button></p>;
 
   return (
-    <AnimatePresence mode="wait">
-      <motion.div
-        key={store ? "store-app" : location.pathname}
-        className="route-frame"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        transition={{ duration: 0.25 }}
-      >
-        {store ? (
-          <StoreApp />
-        ) : (
-          <Routes location={location}>
-            <Route path="/" element={<LoginPage />} />
-            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-            <Route path="/verify-otp" element={<VerifyOtpPage />} />
-            <Route path="/reset-password" element={<ResetPasswordPage />} />
-            <Route path="/create-account" element={<CreateAccountPage />} />
-            <Route path="/google-sign-in" element={<PlaceholderPage type="google-sign-in" />} />
-            <Route path="*" element={<LoginPage />} />
-          </Routes>
-        )}
-      </motion.div>
-    </AnimatePresence>
+    <Routes>
+      <Route path="/" element={<Navigate to={user?.role === "ROLE_ADMIN" ? "/admin" : user ? "/shop" : "/login"} replace />} />
+      <Route path="/login" element={user?.role === "ROLE_CUSTOMER" ? <Navigate to="/shop" replace /> : <LoginPage key="customer" onSignIn={setUser} />} />
+      <Route path="/admin/login" element={user?.role === "ROLE_ADMIN" ? <Navigate to="/admin" replace /> : <LoginPage admin key="admin" onSignIn={setUser} />} />
+      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+      <Route path="/verify-otp" element={<VerifyOtpPage />} />
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
+      <Route path="/create-account" element={<CreateAccountPage onSignIn={setUser} />} />
+      <Route path="/admin/*" element={user?.role === "ROLE_ADMIN"
+        ? <StoreApp admin key={user.id} user={user} onSignIn={setUser} />
+        : <Navigate to={user ? "/shop" : "/admin/login"} replace />} />
+      <Route path="*" element={user?.role === "ROLE_CUSTOMER"
+        ? <StoreApp key={user.id} user={user} onSignIn={setUser} />
+        : <Navigate to={user ? "/admin" : "/login"} replace />} />
+    </Routes>
   );
 }
 

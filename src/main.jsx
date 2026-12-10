@@ -5,25 +5,18 @@ import axios from 'axios';
 import App from './App.jsx';
 import './index.css';
 
-// Localhost for development, Render for production
-const API_BASE = import.meta.env.DEV
-  ? ''
-  : 'https://shopora-backend-tb4k.onrender.com';
-
-axios.defaults.baseURL = API_BASE;
+axios.defaults.headers.common["X-Shopora-Request"] = "1";
 
 const nativeFetch = window.fetch.bind(window);
-
-window.fetch = (input, init) => {
-  if (
-    API_BASE &&
-    typeof input === 'string' &&
-    (input.startsWith('/api/') || input.startsWith('/uploads/'))
-  ) {
-    return nativeFetch(`${API_BASE}${input}`, init);
+window.fetch = async (input, init) => {
+  if (typeof input !== "string" || !input.startsWith("/api/")) return nativeFetch(input, init);
+  const headers = new Headers(init?.headers);
+  headers.set("X-Shopora-Request", "1");
+  const response = await nativeFetch(input, { ...init, headers });
+  if (response.status === 401 && !input.startsWith("/api/auth/")) {
+    window.dispatchEvent(new Event("shopora-session-expired"));
   }
-
-  return nativeFetch(input, init);
+  return response;
 };
 
 createRoot(document.getElementById('root')).render(

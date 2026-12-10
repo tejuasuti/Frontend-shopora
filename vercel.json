@@ -1,5 +1,7 @@
 {
   "rewrites": [
+    { "source": "/api/:path*", "destination": "https://shopora-backend-tb4k.onrender.com/api/:path*" },
+    { "source": "/uploads/:path*", "destination": "https://shopora-backend-tb4k.onrender.com/uploads/:path*" },
     {
       "source": "/(.*)",
       "destination": "/index.html"

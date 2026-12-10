@@ -628,9 +628,10 @@ export function ResetPasswordPage() {
 // ─────────────────────────────────────────────────────────────
 // 4. Create Account Page (/create-account)
 // ─────────────────────────────────────────────────────────────
-export function CreateAccountPage() {
+export function CreateAccountPage({ onSignIn }) {
   const navigate = useNavigate();
   const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
@@ -646,7 +647,7 @@ export function CreateAccountPage() {
     const normalizedName = name.trim();
     const normalizedEmail = email.trim().toLowerCase();
 
-    if (!normalizedName || !normalizedEmail || !password) {
+    if (!normalizedName || !normalizedEmail || !phone.trim() || !password) {
       setError("Please complete all required fields.");
       return;
     }
@@ -656,17 +657,11 @@ export function CreateAccountPage() {
       const { data } = await axios.post("/api/auth/register", {
         name: normalizedName,
         email: normalizedEmail,
+        phone: phone.trim(),
         password
       });
-      localStorage.removeItem("shopora_token");
-      localStorage.removeItem("shopora_user_session");
-      sessionStorage.removeItem("shopora_token");
-      sessionStorage.removeItem("shopora_user_session");
-      if (data.token) {
-        localStorage.setItem("shopora_token", data.token);
-      }
-      localStorage.setItem("shopora_user_session", JSON.stringify(data.user));
-      navigate("/shop");
+      onSignIn(data.user);
+      navigate("/shop", { replace: true });
     } catch (err) {
       setError(err.response?.data?.error || (
         err.response
@@ -720,6 +715,12 @@ export function CreateAccountPage() {
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"
               />
+            </div>
+
+            <label className="field-label" htmlFor="reg-phone">Phone number</label>
+            <div className="input-wrap">
+              <input id="reg-phone" type="tel" name="phone" autoComplete="tel" required value={phone}
+                onChange={event => setPhone(event.target.value)} />
             </div>
 
             <label className="field-label" htmlFor="reg-password">

@@ -1156,3 +1156,25 @@ form { display:flex; flex-direction:column; gap:11px; }.field-label { margin-top
     height: 76vh;
   }
 }
+
+.admin-workspace {
+  display: grid;
+  grid-template-columns: 11rem minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+.admin-workspace .admin-tabs {
+  display: grid;
+  gap: .4rem;
+  margin: 0;
+  border: 0;
+}
+.admin-workspace .admin-tab {
+  text-align: left;
+  text-transform: capitalize;
+}
+.admin-content { min-width: 0; }
+@media (max-width: 760px) {
+  .admin-workspace { grid-template-columns: minmax(0, 1fr); }
+  .admin-workspace .admin-tabs { display: flex; flex-wrap: wrap; }
+}
