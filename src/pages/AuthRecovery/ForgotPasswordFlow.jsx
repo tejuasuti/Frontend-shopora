@@ -11,6 +11,7 @@ import {
   KeyRound,
   LockKeyhole,
   Mail,
+  Phone,
   RefreshCw,
   ShieldCheck,
   User
@@ -682,7 +683,7 @@ export function CreateAccountPage({ onSignIn }) {
           <div className="form-heading">
             <p className="eyebrow dark-eyebrow">NEW MEMBER</p>
             <h2>
-              Make it yours<span>.</span>
+              Create your account<span>.</span>
             </h2>
             <p>Create your SHOPORA account to start shopping.</p>
           </div>
@@ -695,6 +696,8 @@ export function CreateAccountPage({ onSignIn }) {
               <User size={17} />
               <input
                 id="reg-name"
+                name="name"
+                autoComplete="name"
                 data-testid="register-name-input"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
@@ -709,6 +712,8 @@ export function CreateAccountPage({ onSignIn }) {
               <Mail size={17} />
               <input
                 id="reg-email"
+                name="email"
+                autoComplete="email"
                 type="email"
                 data-testid="register-email-input"
                 value={email}
@@ -719,8 +724,9 @@ export function CreateAccountPage({ onSignIn }) {
 
             <label className="field-label" htmlFor="reg-phone">Phone number</label>
             <div className="input-wrap">
+              <Phone size={17} aria-hidden="true" />
               <input id="reg-phone" type="tel" name="phone" autoComplete="tel" required value={phone}
-                onChange={event => setPhone(event.target.value)} />
+                placeholder="Enter your phone number" onChange={event => setPhone(event.target.value)} />
             </div>
 
             <label className="field-label" htmlFor="reg-password">
@@ -730,20 +736,27 @@ export function CreateAccountPage({ onSignIn }) {
               <LockKeyhole size={17} />
               <input
                 id="reg-password"
+                name="password"
+                autoComplete="new-password"
                 data-testid="register-password-input"
                 type={show ? "text" : "password"}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Min 8 chars (A-z, 0-9, symbol)"
+                placeholder="Enter a strong password"
+                aria-describedby="register-password-hint"
               />
               <button
                 type="button"
                 className="icon-button"
                 onClick={() => setShow(!show)}
+                aria-label={show ? "Hide password" : "Show password"}
               >
                 {show ? <EyeOff size={18} /> : <Eye size={18} />}
               </button>
             </div>
+            <small id="register-password-hint" className="signup-hint">
+              Use 8+ characters with uppercase and lowercase letters, a number, and a symbol.
+            </small>
 
             {password && (
               <div className="pw-strength-box">
